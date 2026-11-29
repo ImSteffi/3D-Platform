@@ -29,7 +29,8 @@ type Props = {
  /** One line under the title, for example what happens next on this floor. */
  hint?: string
  onAdd: (files: File[]) => void
- onDelete: (photoId: number) => void
+ /** Resolves false when the photo could not be deleted, so it comes back. */
+ onDelete: (photoId: number) => Promise<boolean> | void
  /** Deletes every photo of this floor; resolves true once done. Not offered on a gallery link. */
  onDeleteAll?: () => Promise<boolean>
  /** Team only: photos added after the spatial context was made. Shown first, outlined. */
@@ -37,9 +38,18 @@ type Props = {
 }
 
 /** A floor's own photos: added straight away, with or without a plan. Shown on the right of the floor card. */
-export default function FloorGallery({ tour, area, busy, uploading, editable, title, hint, onAdd, onDelete, onDeleteAll, fresh }: Props) {
+export default function FloorGallery({ tour, area, busy, uploading, editable, title, hint, onAdd, onDelete: deletePhoto, onDeleteAll, fresh }: Props) {
+ // A deleted photo leaves at once (under 400 ms, not after the server answers); it comes back if the delete fails.
+ const [leaving, setLeaving] = useState<number[]>([])
+ function onDelete(photoId: number) {
+  setLeaving(current => [...current, photoId])
+  void Promise.resolve(deletePhoto(photoId)).finally(() => setLeaving(current => current.filter(id => id !== photoId)))
+ }
  // New photos (not in the spatial context yet) come first so they are seen.
- const photos = fresh?.length ? [...(area.photos ?? []).filter(id => fresh.includes(id)), ...(area.photos ?? []).filter(id => !fresh.includes(id))] : area.photos ?? []
+ const all = (area.photos ?? []).filter(id => !leaving.includes(id))
+ const photos = fresh?.length ? [...all.filter(id => fresh.includes(id)), ...all.filter(id => !fresh.includes(id))] : all
+ // Photos here when the gallery opened. Any photo added after that pops in once, so an upload is seen landing.
+ const [seen] = useState(() => new Set(area.photos ?? []))
  const full = photos.length >= MAX_PHOTOS
  // One row until opened: the last card in the row shows how many more there are and opens the rest in place.
  const [open, setOpen] = useState(false)
@@ -113,7 +123,7 @@ export default function FloorGallery({ tour, area, busy, uploading, editable, ti
      <span className="frame-uploading"><Spinner size={18} /></span>
     </div>
    </li>}
-   {visible.map((photoId, index) => <li key={photoId} className="frame-cell">
+   {visible.map((photoId, index) => <li key={photoId} className={`frame-cell${seen.has(photoId) ? '' : ' frame-cell--arrived'}`}>
     <div className="frame-box">
      <button type="button" data-photo-id={photoId} className={`frame frame--taken frame-open skeleton-bg${fresh?.includes(photoId) ? ' frame--new' : ''}`}
       title={fresh?.includes(photoId) ? 'New: not in the spatial context yet' : undefined} aria-label={`Open photo ${index + 1} of ${photos.length}`}
@@ -143,7 +153,7 @@ export default function FloorGallery({ tour, area, busy, uploading, editable, ti
    onConfirm={() => { void deleteAll() }} onCancel={() => setConfirmDeleteAll(false)}>
    <p>This deletes every photo of <strong>{title === 'Photos' ? area.name : title}</strong> for good. You cannot undo this.</p>
   </ConfirmDialog>}
-  {shown !== null && <FloorPhotoViewer urls={photos.map(id => floorPhotoUrl(tour.id, id))} index={shownIndex} title={title}
+  {shown !== null && <FloorPhotoViewer origin={index => row.current?.querySelector<HTMLElement>(`[data-photo-id="${photos[index]}"] img`) ?? null} urls={photos.map(id => floorPhotoUrl(tour.id, id))} index={shownIndex} title={title}
    canDelete={canDelete(shown)} downloadUrl={canDownload ? floorPhotoDownloadUrl(tour.id, shown) : undefined} busy={busy} onIndex={next => setViewing({ id: photos[next], index: next })} onDelete={() => onDelete(shown)} onClose={closeViewer} />}
   {camera && <FloorCamera title={title} room={room} onDone={files => onAdd(files.slice(0, Math.max(0, room)))} onClose={() => setCamera(false)} />}
  </div>

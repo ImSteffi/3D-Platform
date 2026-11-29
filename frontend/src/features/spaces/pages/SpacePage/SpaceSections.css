@@ -115,7 +115,14 @@
 .frame-delete:hover:not(:disabled) { background: var(--red); color: #fff; }
 .frame-delete:active:not(:disabled) { transform: scale(.92); }
 .frame-delete:focus-visible { outline: 2px solid #fff; outline-offset: 0; box-shadow: 0 0 0 4px var(--ink); }
-@media (hover: none) { .frame-delete { opacity: 1; } }
+/* On touch: one bigger button per photo (Fitts), and one choice fewer (Hick). Saving a photo is in the viewer and Download all. */
+@media (hover: none) {
+ .frame-delete { opacity: 1; width: 36px; height: 36px; bottom: 4px; right: 4px; }
+ .frame-download { display: none; }
+}
+/* A photo that just landed (upload or camera) pops in once; photos already there on opening do not move. */
+.frame-cell--arrived .frame-box { animation: pop-in 360ms var(--ease) both; }
+.frame-cell--arrived .frame { animation: confirm-pulse 700ms 120ms var(--ease); }
 /* Save one photo: next to its delete button, or in its place when the photo cannot be deleted here. */
 .frame-download { position: absolute; bottom: 5px; right: 40px; z-index: 2; display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: rgba(255, 255, 255, .92); color: var(--ink); box-shadow: 0 2px 6px rgba(23, 25, 27, .28); transition: background-color var(--t-fast) var(--ease), color var(--t-fast) var(--ease), transform var(--t-fast) var(--ease); }
 .frame-download--alone { right: 5px; }
@@ -262,12 +269,17 @@
 /* Floor gallery: photo count by the title, thumbnails open the viewer (FloorGallery, FloorPhotoViewer) */
 .area-photos-head h3 .desk-count { margin-left: 8px; }
 .frame-open { cursor: zoom-in; }
-.photo-viewer { position: fixed; inset: 0; z-index: 70; display: flex; flex-direction: column; background: rgb(12 13 14 / .94); color: var(--on-dark); outline: none; overscroll-behavior: contain; }
+.photo-viewer { position: fixed; inset: 0; z-index: 70; display: flex; flex-direction: column; background: rgb(12 13 14 / .94); color: var(--on-dark); outline: none; overscroll-behavior: contain; animation: photo-viewer-in 240ms var(--ease) both; }
+/* The backdrop fades while the photo grows out of (or back into) its thumbnail; the bar and arrows follow it. */
+@keyframes photo-viewer-in { from { background-color: rgb(12 13 14 / 0); } }
+.photo-viewer-bar, .photo-viewer-step { animation: fade-in 240ms 80ms var(--ease) both; }
+.photo-viewer.is-closing { background-color: rgb(12 13 14 / 0); transition: background-color 240ms var(--ease); pointer-events: none; }
+.photo-viewer.is-closing .photo-viewer-bar, .photo-viewer.is-closing .photo-viewer-step { opacity: 0; transition: opacity 120ms; }
 .photo-viewer-bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: max(12px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) 12px max(16px, env(safe-area-inset-left)); }
 .photo-viewer-count { font-family: var(--mono); font-size: 14px; letter-spacing: -.02em; font-variant-numeric: tabular-nums; color: rgb(246 245 242 / .72); }
 .photo-viewer-actions { display: flex; align-items: center; gap: 8px; }
 .photo-viewer-stage { flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; overflow: hidden; padding: 0 max(72px, env(safe-area-inset-right)) max(72px, env(safe-area-inset-bottom)); }
-.photo-viewer-stage img { max-width: 100%; max-height: 100%; object-fit: contain; border-radius: 12px; user-select: none; }
+.photo-viewer-stage img { max-width: 100%; max-height: 100%; object-fit: contain; border-radius: 12px; user-select: none; transform-origin: 0 0; }
 .photo-viewer-step { position: absolute; top: 50%; translate: 0 -50%; }
 .photo-viewer-prev { left: max(16px, env(safe-area-inset-left)); }
 .photo-viewer-prev svg { transform: scaleX(-1); }
@@ -291,8 +303,8 @@
 .area-tour3d-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
 @media (max-width: 640px) { .area-tour3d-stage { height: 260px; } }
 
-/* Floor cards in the analytics page's style: a light tile with a hairline, calm head, quiet actions. */
-.panel.area { background: rgb(255 255 255 / .62); border: 0; box-shadow: 0 1px 2px rgb(23 25 27 / .04), 0 12px 32px -18px rgb(23 25 27 / .18), inset 0 0 0 1px var(--hair); border-radius: 18px; }
+/* Floor cards wear the same glass card as the space cards on Spaces (Panel's glass: background, edge, shadow, blur, radius),
+   so a space's card can open into its first floor as one card that only changes size and content. */
 .area-name h2 { font-size: 19px; font-weight: 600; letter-spacing: -.01em; }
 .area-actions { align-items: center; }
 .area-actions .area-rename-btn, .area-menu-toggle { width: 40px; padding: 0; justify-content: center; }
@@ -313,3 +325,24 @@
 @media (max-width: 640px) {
  .area-tour3d--team .panel3d-stage { height: 260px; }
 }
+
+/* Paste, offered inside the plan sentence instead of as a third button. */
+.area-paste-link { padding: 0; border: 0; background: none; color: var(--ink); font: inherit; font-weight: 500; text-decoration: underline; text-underline-offset: 2px; cursor: pointer; }
+.area-paste-link:disabled { color: var(--ink-3); cursor: default; }
+/* The finished 3D tour arriving on an open page: a wipe from the left, then it is simply there. */
+.area-tour3d--arrived { animation: mask-wipe 900ms var(--ease) both; }
+
+/* The floors after the first come in one after another (the first one is where the space's card landed). */
+.sections > section.area:nth-of-type(n + 2) { animation: arrive 520ms calc(240ms + var(--floor-i, 0) * 90ms) var(--ease) both; }
+.sections > section.area:nth-of-type(3) { --floor-i: 1; }
+.sections > section.area:nth-of-type(4) { --floor-i: 2; }
+.sections > section.area:nth-of-type(n + 5) { --floor-i: 3; }
+
+/* Floors ⇄ analytics. Going to analytics, the floors after the first fade out first, so they do not vanish under the moving card. */
+.sections.is-leaving > section.area:nth-of-type(n + 2) { opacity: 0; transform: translateY(6px); transition: opacity 160ms ease-in, transform 160ms ease-in; animation: none; }
+/* Add floor is only for the floors view: in analytics it fades out in place (last in the row, so nothing else moves). */
+.sections-add { display: inline-flex; transition: opacity var(--t-fast) var(--ease), visibility 0s; }
+.sections-add.is-away { opacity: 0; visibility: hidden; transition: opacity var(--t-fast) var(--ease), visibility 0s var(--t-fast); }
+/* The view switch sits on the glass like the other buttons in the row. */
+.sections-view { background: rgba(255, 255, 255, .55); box-shadow: var(--shadow-chip); }
+.sections.is-analytics > section.area { display: none; }

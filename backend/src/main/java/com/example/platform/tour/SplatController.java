@@ -52,6 +52,13 @@ public class SplatController {
                 .body(output -> splats.writeDownload(download, output));
     }
 
+    /** A 3DGS the team made elsewhere (.spz or .ply, the raw body): it becomes the floor's 3DGS at once, no Atlas needed. */
+    @PutMapping("/api/admin/tour-requests/{id}/areas/{areaId}/splats/source")
+    public SplatService.Status importSource(@PathVariable long id, @PathVariable long areaId,
+            jakarta.servlet.http.HttpServletRequest request, Authentication authentication) throws java.io.IOException {
+        return splats.importSource(id, areaId, request.getInputStream(), request.getContentLengthLong(), authentication);
+    }
+
     /** A file the team's browser converted: scene.sog, then scene.voxel.bin and scene.voxel.json. */
     @PutMapping("/api/admin/tour-requests/{id}/areas/{areaId}/splats/files/{file:.+}")
     public SplatService.Status upload(@PathVariable long id, @PathVariable long areaId, @PathVariable String file,

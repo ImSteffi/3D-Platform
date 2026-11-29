@@ -85,3 +85,12 @@
 @media (prefers-reduced-transparency: reduce) {
  .sidebar, .workspace-gate-panel { background: var(--solid); -webkit-backdrop-filter: none; backdrop-filter: none; }
 }
+
+/* The person's picture in the sidebar: a button that opens the photo editor, with a small pencil to say so. */
+.account-photo { position: relative; flex: none; padding: 0; border: 0; border-radius: 50%; background: none; cursor: pointer; transition: transform var(--t-fast) var(--ease); }
+.account-photo:hover { transform: scale(1.04); }
+.account-photo:active { transform: scale(.96); }
+.account-photo-badge { position: absolute; right: -3px; bottom: -3px; width: 18px; height: 18px; display: grid; place-items: center; border-radius: 50%; background: var(--solid); color: var(--ink); box-shadow: 0 1px 3px rgba(23, 25, 27, .25); opacity: 0; transition: opacity var(--t-fast) var(--ease); }
+.account-photo:hover .account-photo-badge, .account-photo:focus-visible .account-photo-badge { opacity: 1; }
+@media (hover: none) { .account-photo-badge { opacity: 1; } }
+.workspace-avatar--button .avatar { width: 100% !important; height: 100% !important; }

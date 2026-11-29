@@ -1,3 +1,4 @@
+import type { CSSProperties, SyntheticEvent } from 'react'
 import './PhotoTutorial.css'
 
 /** Which rule a photo on the plan belongs to: the room photos (rule 2) or the doorway photos (rule 3). */
@@ -73,7 +74,7 @@ const RULES: { text: string; kind?: Kind }[] = [
 export function TutorialRules() {
  return <div className="learn-side">
   <ol className="learn-rules">
-   {RULES.map(({ text, kind }, index) => <li key={text}>
+   {RULES.map(({ text, kind }, index) => <li key={text} style={{ '--i': index } as CSSProperties}>
     <span className={`learn-n num${kind ? ` learn-n--${kind}` : ''}`} aria-hidden="true">{index + 1}</span>{text}
    </li>)}
   </ol>
@@ -81,9 +82,13 @@ export function TutorialRules() {
  </div>
 }
 
-/** Real photos of a home, each shown where it was taken in its 3D tour. #t=1.5 shows the title frame before playing. */
+/** Real photos of a home, each shown where it was taken in its 3D tour. The poster is its title frame: the page shows that
+ *  picture and loads the video only on play, so opening the page does not wait for a video frame to decode. */
 export function TutorialVideo() {
- return <video className="learn-video" src="/videos/how-to-take-the-photos.mp4#t=1.5" controls playsInline preload="metadata"
+ // While it plays, the page around it steps back (data-playing), so the eye stays on the video.
+ const mark = (event: SyntheticEvent<HTMLVideoElement>, playing: boolean) => { event.currentTarget.dataset.playing = playing ? 'true' : 'false' }
+ return <video className="learn-video" src="/videos/how-to-take-the-photos.mp4" poster="/videos/how-to-take-the-photos.jpg" controls playsInline preload="none"
+  onPlay={event => mark(event, true)} onPause={event => mark(event, false)} onEnded={event => mark(event, false)}
   aria-label="Video: how to take the photos, and the 3D tour they make" />
 }
 

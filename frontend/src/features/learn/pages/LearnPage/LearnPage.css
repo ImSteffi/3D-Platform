@@ -1,8 +1,15 @@
 /* Learn: one glass panel. Left, the five rules over the example plan; right, the same shown in a video. */
 
-.learn-lesson { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--s-7); align-items: center; animation: arrive var(--t-panel) var(--ease) both; }
+.learn-lesson { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--s-7); align-items: center; }
 
 @media (max-width: 900px) {
  .learn-page { max-width: none; }
  .learn-lesson { grid-template-columns: minmax(0, 1fr); gap: var(--s-6); }
 }
+
+/* The lesson's entrance: the title and then each rule wipe up into place, one after another (reveal with masks). A page opened rarely, so it may. */
+.learn-page .page-header h1 { animation: mask-reveal 620ms var(--ease) both; }
+.learn-lesson .learn-rules li { animation: mask-reveal 560ms calc(160ms + var(--i, 0) * 70ms) var(--ease) both; }
+/* Stage the focus: while the video plays, the rules and the plan step back. */
+.learn-side { transition: opacity 300ms var(--ease); }
+.learn-lesson:has(.learn-video[data-playing='true']) .learn-side { opacity: .35; }

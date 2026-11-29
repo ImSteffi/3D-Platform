@@ -2,7 +2,9 @@
 
 /* Reset */
 *, *::before, *::after { box-sizing: border-box; }
-html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; scrollbar-width: thin; scrollbar-color: rgba(23, 25, 27, .28) transparent; }
+/* scrollbar-gutter: a page that scrolls and one that does not are the same width, so changing page never resizes the view
+   (which would also cut a page transition short). */
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; scrollbar-width: thin; scrollbar-color: rgba(23, 25, 27, .28) transparent; scrollbar-gutter: stable; }
 body { margin: 0; min-width: 320px; min-height: 100svh; font-family: var(--sans); font-size: 14px; line-height: 1.45; color: var(--ink); background: var(--ground-b); font-synthesis: none; text-rendering: optimizeLegibility; -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; caret-color: var(--ink); }
 :root[data-mode='lens'] { color-scheme: dark; }
 :root[data-mode='lens'] body { background: var(--lens); }
@@ -65,8 +67,32 @@ button:disabled, fieldset:disabled button, [aria-disabled='true'] { cursor: not-
 @keyframes arrive { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
 @keyframes fade-in { from { opacity: 0; } to { opacity: 1; } }
 @keyframes pulse { 50% { opacity: .5; } }
-/* Opacity only: a transform here would trap position:fixed children (capture, viewer). */
-.route-content { animation: fade-in var(--t-panel) var(--ease) both; }
+
+/*
+ * Motion rules used across the app (see each class):
+ * - Pulse to confirm: a done action rings once in green, so it is felt, not only read.
+ * - Crossfade with blur: a swapped icon arrives blurred and small and sharpens, so it reads as a morph, not a glitch.
+ * - Reveal with masks: a wipe for the few real entrances (a finished tour, the lesson), not for everyday screens.
+ * - Frequency of use: the things people do dozens of times (the shutter, everyday pages) barely animate.
+ */
+@keyframes confirm-pulse {
+ 0% { transform: scale(1); box-shadow: 0 0 0 0 color-mix(in srgb, var(--green) 45%, transparent); }
+ 35% { transform: scale(1.04); }
+ 100% { transform: scale(1); box-shadow: 0 0 0 12px color-mix(in srgb, var(--green) 0%, transparent); }
+}
+@keyframes blur-swap { from { opacity: 0; filter: blur(4px); transform: scale(.6); } to { opacity: 1; filter: none; transform: none; } }
+@keyframes pop-in { from { opacity: 0; transform: scale(.86); } to { opacity: 1; transform: none; } }
+@keyframes mask-reveal { from { clip-path: inset(0 0 100% 0); transform: translateY(.35em); } to { clip-path: inset(0 0 0 0); transform: none; } }
+@keyframes mask-wipe { from { clip-path: inset(0 100% 0 0 round var(--r-card)); } to { clip-path: inset(0 0 0 0 round var(--r-card)); } }
+.did-confirm { animation: confirm-pulse 520ms var(--ease); }
+.blur-swap { display: inline-flex; animation: blur-swap 220ms var(--ease) both; }
+.mask-reveal { animation: mask-reveal 620ms var(--ease) both; }
+/*
+ * Every page rises in. The same animation as during a page transition (below), so when the transition's html[data-vt]
+ * comes off, the name does not change and the page does not play it again. Fill "backwards" only: once it has run, no
+ * transform stays on, so it does not trap position:fixed children (capture, viewer).
+ */
+.route-content { animation: vt-rise-in 420ms cubic-bezier(.22, 1, .36, 1) backwards; }
 
 /* ---- Compatibility for pages that have not been rebuilt yet. New code: use shared/ui instead. ---- */
 .dashboard { width: 100%; max-width: 1180px; margin: 0 auto; padding: var(--s-6); border-radius: var(--r-panel); background: var(--glass); border: 1px solid var(--edge); box-shadow: var(--shadow-panel); -webkit-backdrop-filter: var(--blur); backdrop-filter: var(--blur); color: var(--ink-2); }
@@ -100,3 +126,79 @@ button:disabled, fieldset:disabled button, [aria-disabled='true'] { cursor: not-
 @media (prefers-reduced-motion: reduce) {
  *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
 }
+
+/*
+ * Page changes (shared/ui/pageTransition.ts). html[data-vt] names the kind: page (any link), login, logout,
+ * open (a card grows into its page), close (back into the card). It stays on a moment after the switch, while the page settles.
+ *
+ * Only the few things that travel are snapshots (the card, the login form). The rest of the page stays live and moves with
+ * plain CSS: a snapshot drops the glass blur (backdrop-filter), which made every panel flash when the real one came back.
+ */
+.login-panel { view-transition-name: vt-login; }
+/* The page itself cross-fades, quickly, while the card moves: the old page fades out as the new one fades in. Both are whole-page
+   snapshots, so the glass keeps its blur and the sidebar and backdrop (the same on both) do not change. */
+::view-transition-group(root) { animation-duration: 220ms; }
+::view-transition-group(*) { animation-duration: 520ms; animation-timing-function: cubic-bezier(.22, 1, .36, 1); }
+@keyframes vt-rise-in { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
+@keyframes vt-fold-out { to { opacity: 0; transform: scale(.94); filter: blur(8px); } }
+@keyframes vt-unfold-in { from { opacity: 0; transform: scale(.96); filter: blur(8px); } }
+@keyframes vt-slide-in { from { opacity: 0; transform: translateX(-28px); } to { opacity: 1; transform: none; } }
+
+/* Any page: the new content rises in; the sidebar and the backdrop do not move. */
+:root[data-vt] .route-content { animation: vt-rise-in 420ms cubic-bezier(.22, 1, .36, 1) backwards; }
+/* Login: the form folds away, then the sidebar slides in and the page rises after it. */
+:root[data-vt='login'] .sidebar { animation: vt-slide-in 520ms 200ms cubic-bezier(.22, 1, .36, 1) both; }
+:root[data-vt='login'] .route-content { animation-duration: 560ms; animation-delay: 300ms; }
+:root[data-vt='login']::view-transition-old(vt-login) { animation: vt-fold-out 340ms cubic-bezier(.4, 0, .2, 1) both; }
+/* Sign out: the login form unfolds in. */
+:root[data-vt='logout']::view-transition-new(vt-login) { animation: vt-unfold-in 480ms 60ms cubic-bezier(.22, 1, .36, 1) both; }
+/* The travelling snapshots keep their glass: the blur is drawn on the transition layer itself. */
+::view-transition-group(vt-login), ::view-transition-group(vt-morph) { border-radius: var(--r-panel); }
+
+/*
+ * One card turning into another (a space's card into its first floor, the first floor into the analytics, and back).
+ * The card travels and resizes, and its contents scale with it, evenly (to the card's width, never stretched), so the whole
+ * card grows or shrinks as one. The old contents fade out over the first part, the new ones in over the rest, so the two are
+ * never both clearly on screen at once.
+ */
+/* An even curve (soft start, soft landing): a sharp ease-out would get the card nearly there in the first frames, which reads as a jump. */
+/* The contents are clipped by the inner layer, square: a rounded clip on a box that resizes every frame is slow to draw
+   (it dropped opening a space to ~20 frames a second). The card itself keeps its round corners; its edges are clear anyway. */
+::view-transition-group(vt-morph) { animation-duration: 520ms; animation-timing-function: cubic-bezier(.45, 0, .2, 1); }
+::view-transition-image-pair(vt-morph) { overflow: clip; }
+::view-transition-image-pair(vt-morph) { isolation: auto; }
+::view-transition-old(vt-morph), ::view-transition-new(vt-morph) { width: 100%; height: auto; mix-blend-mode: normal; }
+::view-transition-old(vt-morph) { animation: vt-fade-out 180ms ease-out both; }
+::view-transition-new(vt-morph) { animation: vt-fade-in 280ms 100ms ease-out both; }
+@keyframes vt-fade-out { to { opacity: 0; } }
+@keyframes vt-fade-in { from { opacity: 0; } }
+
+/*
+ * A space's card opening into its first floor (and back) is one card: the glass card is drawn once, on the transition layer,
+ * and only changes size and place; the snapshots are its contents alone (.vt-shell strips their own card), and those cross-fade.
+ */
+.vt-shell { transition: none !important; background: transparent !important; border-color: transparent !important; box-shadow: none !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+/* Same for floors ⇄ analytics: the first floor's card and the analytics card are one card. The card (and its shadow) is on the
+   transition layer the whole way, so nothing about it changes when the real card takes over at the end. */
+:root:is([data-vt='open'], [data-vt='close'], [data-vt='swap'], [data-vt='card'])::view-transition-group(vt-morph) {
+ background: var(--glass); box-shadow: var(--shadow-panel), inset 0 0 0 1px var(--edge); border-radius: var(--r-panel);
+}
+@media (max-width: 900px) {
+ ::view-transition-group(vt-morph), ::view-transition-group(vt-login) { border-radius: 22px !important; }
+}
+
+/*
+ * Around a morph, the page itself does not rise as a whole: the landed element must be exactly in place when the snapshot
+ * hands over to it. The page's animation is cut to 1ms (same name, so it does not replay later) and the other parts come in
+ * on their own; the element the morph landed on (data-vt-landed) is left out.
+ */
+:root:is([data-vt='open'], [data-vt='close'], [data-vt='card']) .route-content { animation-duration: 1ms; }
+:root[data-vt='open'] :is(.space-head, .sections-actions) { animation: vt-rise-in 420ms 160ms cubic-bezier(.22, 1, .36, 1) backwards; }
+:root[data-vt='close'] :is(.page-header, .spaces-card:not([data-vt-landed])) { animation: vt-rise-in 420ms 140ms cubic-bezier(.22, 1, .36, 1) backwards; }
+:root[data-vt='card'] :is(.page-header, .sections-actions, .spaces-card:not([data-vt-landed])) { animation: vt-rise-in 420ms 180ms cubic-bezier(.22, 1, .36, 1) backwards; }
+/* The card with nowhere to go (no card on the new page) fades and settles back where it is; a card with nothing to come
+   from grows in. `scale`, not `transform`: the transition layer places the card with its own transform. */
+@keyframes vt-card-leave { to { opacity: 0; scale: .96; } }
+@keyframes vt-card-enter { from { opacity: 0; scale: .96; } }
+:root[data-vt-card='leave']::view-transition-group(vt-morph) { animation: vt-card-leave 260ms ease-in both; }
+:root[data-vt-card='enter']::view-transition-group(vt-morph) { animation: vt-card-enter 420ms cubic-bezier(.22, 1, .36, 1) both; }

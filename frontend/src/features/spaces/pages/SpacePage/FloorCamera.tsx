@@ -75,7 +75,9 @@ export default function FloorCamera({ title, room, onDone, onClose }: Props) {
  const [cameraError, setCameraError] = useState('')
  const [attempt, setAttempt] = useState(0)
  const [ready, setReady] = useState(false)
- const [working, setWorking] = useState(false)
+ // Photos still being turned into files. The shutter does not wait for them: the next tap works at once.
+ const [pending, setPending] = useState(0)
+ const working = pending > 0
  const [flash, setFlash] = useState(0)
  const [error, setError] = useState('')
  const [leaving, setLeaving] = useState(false)
@@ -93,7 +95,7 @@ export default function FloorCamera({ title, room, onDone, onClose }: Props) {
 
  const visible = useSyncExternalStore(watchVisibility, tabVisible, () => true)
  const live = floorCameraSupported && !cameraError
- const full = shots.length >= room
+ const full = shots.length + pending >= room
  const wantCamera = live && visible && !leaving
  const wideReady = wide !== null && wide.how !== 'none'
  // The camera to open: the wide one only when 0.5x is chosen and the phone has it as its own camera.
@@ -155,21 +157,30 @@ export default function FloorCamera({ title, room, onDone, onClose }: Props) {
  }, [wide, lens, ready])
 
  function chooseLens(next: Lens) {
+  if (next === lens) return
   setLens(next)
+  // The view blurs and sharpens again, so the jump in zoom reads as one view changing, not a glitch.
+  if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+   video.current?.animate([{ filter: 'blur(14px)', transform: next === '0.5' ? 'scale(1.08)' : 'scale(.94)' }, { filter: 'blur(0)', transform: 'none' }], { duration: 380, easing: 'cubic-bezier(.22, 1, .36, 1)' })
+  }
   try { localStorage.setItem(LENS_KEY, next) } catch { /* only a preference */ }
  }
  // What the toggle shows as chosen: 1x where this phone has no 0.5x.
  const shownLens: Lens = wide?.how === 'none' ? '1' : lens
 
- function finish() {
-  if (working) return
+ // Done right after a tap waits for that last photo (a moment), then sends them all.
+ const [finishing, setFinishing] = useState(false)
+ const sent = useRef(false)
+ useEffect(() => {
+  if (!finishing || working || sent.current) return
+  sent.current = true
   if (shots.length) onDone(shots)
   onClose()
- }
+ }, [finishing, working, shots, onDone, onClose])
+ function finish() { setFinishing(true) }
  // Closing with photos taken asks first: send them, or throw them away.
  function close() {
-  if (working) return
-  if (shots.length) setLeaving(true)
+  if (count) setLeaving(true)
   else onClose()
  }
 
@@ -203,7 +214,8 @@ export default function FloorCamera({ title, room, onDone, onClose }: Props) {
 
  function capture() {
   const source = video.current
-  if (!source || !ready || working || full || leaving) return
+  // At most a few photos are encoded at once, so fast tapping does not pile up full-size images in memory.
+  if (!source || !ready || full || leaving || pending >= 4) return
   const width = source.videoWidth
   const height = source.videoHeight
   if (!width || !height) return
@@ -213,12 +225,12 @@ export default function FloorCamera({ title, room, onDone, onClose }: Props) {
   const context = canvas.getContext('2d')
   if (!context) return
   context.drawImage(source, 0, 0)
-  setWorking(true)
+  setPending(current => current + 1)
   setFlash(count => count + 1)
   setError('')
   canvas.toBlob(blob => {
    if (!alive.current) return
-   setWorking(false)
+   setPending(current => current - 1)
    if (!blob) { setError('This photo could not be saved. Take it again.'); return }
    const file = new File([blob], `floor-photo-${Date.now()}.jpg`, { type: 'image/jpeg' })
    setShots(current => [...current, file])
@@ -230,7 +242,8 @@ export default function FloorCamera({ title, room, onDone, onClose }: Props) {
   }, 'image/jpeg', JPEG_QUALITY)
  }
 
- const count = shots.length
+ // Counted from the tap, not from when the file is ready.
+ const count = shots.length + pending
  return createPortal(<div ref={root} className="cap on-dark fcam" role="dialog" aria-modal="true" aria-label={`Take photos: ${title}`} tabIndex={-1} onKeyDown={trapFocus}>
   <header className="cap-top" inert={tutorial}>
    <button type="button" className="cap-close" aria-label="Close the camera" onClick={close}><Icon name="close" size={22} /></button>
@@ -269,7 +282,7 @@ export default function FloorCamera({ title, room, onDone, onClose }: Props) {
       <div className="cap-controls">
        <div className="fcam-left">
         {last
-         ? <span className="cap-thumb"><img src={last} alt={`Last photo taken, ${count} in all`} draggable={false} /></span>
+         ? <span className="cap-thumb"><img key={last} className="fcam-thumb-new" src={last} alt={`Last photo taken, ${count} in all`} draggable={false} /></span>
          : <span className="cap-thumb cap-thumb--empty" aria-hidden="true"><Icon name="image" size={20} /></span>}
         {/* 0.5x sees more of each room; 1x gives sharper photos. Phones without a wide lens only have 1x. */}
         <div className="fcam-lens" role="group" aria-label="Lens">
@@ -280,8 +293,8 @@ export default function FloorCamera({ title, room, onDone, onClose }: Props) {
         </div>
        </div>
        <button type="button" className="cap-shutter" autoFocus aria-label={full ? 'No more photos fit on this floor' : `Take photo ${count + 1}`}
-        disabled={!live || !ready || working || full || leaving} onClick={capture} />
-       <Button className="fcam-done" size="lg" icon="check" disabled={working || leaving} onClick={finish}>Done</Button>
+        disabled={!live || !ready || full || leaving} onClick={capture} />
+       <Button className="fcam-done" size="lg" icon="check" disabled={leaving || finishing} onClick={finish}>Done</Button>
       </div>
      </div>
     </div>

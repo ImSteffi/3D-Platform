@@ -1,0 +1,58 @@
+/* The profile photo editor (AvatarEditor): the photo under a round frame on the left, the tools on the right. */
+.ave { position: fixed; inset: 0; margin: auto; width: min(940px, calc(100% - 32px)); max-height: calc(100dvh - 32px); padding: 0; overflow: hidden;
+ display: flex; flex-direction: column; border: 1px solid var(--edge); border-radius: var(--r-panel); background: var(--solid); color: var(--ink);
+ box-shadow: var(--shadow-panel), 0 40px 80px -30px rgba(40, 30, 15, .5); animation: ave-enter var(--t-fast) var(--ease); }
+@keyframes ave-enter { from { opacity: 0; transform: translateY(8px) scale(.98); } }
+.ave:not([open]) { display: none; }
+.ave::backdrop { background: rgba(23, 25, 27, .46); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
+.ave-head { flex: none; display: flex; align-items: center; justify-content: space-between; padding: 14px 14px 14px 24px; border-bottom: 1px solid var(--hair); }
+.ave-head h2 { font-size: 19px; }
+.ave-close { width: 44px; height: 44px; display: grid; place-items: center; padding: 0; border: 0; border-radius: 50%; background: none; color: var(--ink); }
+.ave-close:hover:not(:disabled) { background: var(--fill); }
+
+.ave-body { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) 300px; }
+/* The stage: the whole photo, dimmed outside the circle, so it is clear what will show. */
+.ave-stage { position: relative; display: grid; place-items: center; min-height: 420px; overflow: hidden; background: #17191b; cursor: grab; touch-action: none; outline: none; }
+.ave-stage:active { cursor: grabbing; }
+.ave-stage:focus-visible { box-shadow: inset 0 0 0 3px var(--amber); }
+.ave-stage--empty { cursor: default; background: var(--well); }
+.ave-ring { position: relative; width: min(320px, 70%); aspect-ratio: 1; }
+.ave-ring img { position: absolute; max-width: none; pointer-events: none; user-select: none; }
+.ave-mask { position: absolute; inset: 0; border-radius: 50%; box-shadow: 0 0 0 2px rgba(255, 255, 255, .9), 0 0 0 100vmax rgba(14, 15, 16, .62); pointer-events: none; }
+.ave-empty { display: grid; justify-items: center; gap: var(--s-4); max-width: 280px; padding: var(--s-6); text-align: center; color: var(--ink-2); }
+
+.ave-panel { display: flex; flex-direction: column; gap: var(--s-4); min-height: 0; overflow-y: auto; padding: var(--s-4) var(--s-5) var(--s-5); border-left: 1px solid var(--hair); }
+.ave-tabs { display: grid; grid-template-columns: repeat(3, 1fr); border-bottom: 1px solid var(--hair); }
+.ave-tab { height: 44px; border: 0; border-bottom: 2px solid transparent; margin-bottom: -1px; background: none; color: var(--ink-2); font-size: 15px; font-weight: 500;
+ transition: color var(--t-fast) var(--ease), border-color var(--t-fast) var(--ease); }
+.ave-tab:hover { color: var(--ink); }
+.ave-tab[aria-selected='true'] { color: var(--ink); border-bottom-color: var(--ink); }
+.ave-pane { display: grid; gap: var(--s-4); align-content: start; }
+.ave-tools { display: flex; gap: 6px; }
+.ave-tool { width: 48px; height: 44px; display: grid; place-items: center; padding: 0; border: 0; border-radius: 12px; background: none; color: var(--ink); transition: background-color var(--t-fast) var(--ease); }
+.ave-tool:hover:not(:disabled) { background: var(--fill); }
+.ave-tool[aria-pressed='true'] { background: var(--fill-hover); }
+.ave-slider { display: grid; gap: 8px; font-size: 14px; font-weight: 500; }
+.ave-slider-head { display: flex; justify-content: space-between; }
+.ave-slider-head .num { color: var(--ink-2); font-size: 13px; }
+.ave-slider input { width: 100%; accent-color: var(--ink); }
+.ave-hint { font-size: 13px; color: var(--ink-2); }
+.ave-filters { grid-template-columns: repeat(3, 1fr); gap: var(--s-3) var(--s-2); }
+.ave-look { display: grid; justify-items: center; gap: 6px; padding: 8px 4px; border: 0; border-radius: 14px; background: none; color: var(--ink-2); font-size: 12px; font-weight: 500; }
+.ave-look:hover:not(:disabled) { background: var(--fill); }
+.ave-look[aria-pressed='true'] { color: var(--ink); background: var(--fill-hover); }
+.ave-look[aria-pressed='true'] .avatar { box-shadow: 0 0 0 2px var(--solid), 0 0 0 4px var(--ink); }
+/* How it will look in the app, at the sizes it is shown. */
+.ave-result { display: flex; align-items: center; gap: var(--s-3); margin-top: auto; padding-top: var(--s-4); border-top: 1px solid var(--hair); }
+
+.ave-error { padding: 10px 24px 0; font-size: 13px; font-weight: 500; color: var(--red-ink); }
+.ave-foot { flex: none; display: flex; align-items: center; justify-content: space-between; gap: var(--s-3); padding: 14px 24px; border-top: 1px solid var(--hair); }
+.ave-foot-side { display: flex; flex-wrap: wrap; gap: var(--s-2); }
+
+@media (max-width: 760px) {
+ .ave { width: 100%; max-height: 100dvh; height: 100dvh; border-radius: 0; }
+ .ave-body { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); }
+ .ave-stage { min-height: 300px; }
+ .ave-panel { border-left: 0; border-top: 1px solid var(--hair); }
+ .ave-result { display: none; }
+}

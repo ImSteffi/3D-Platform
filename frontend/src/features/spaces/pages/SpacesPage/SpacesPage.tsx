@@ -2,8 +2,9 @@ import { useEffect, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import { Button, EmptyState, Field, InlineError, Panel, Skeleton, SkeletonGroup } from '../../../../shared/ui'
 import { useShellMode } from '../../../../shared/layout/Backdrop'
+import { FIRST_FLOOR } from '../SpacePage/spaceModel'
 import {
- getTourRequest, getTourRequests, nextMoveLine, planUrl, whoseMove,
+ getTourRequest, getTourRequests, nextMoveLine, planUrl, prefetchTourRequest, whoseMove,
  type TourDetail, type TourSummary,
 } from '../../../tours/api/tourRequests'
 import { getClientProjects, type ClientProject } from '../../../projects/api/clientProjects'
@@ -71,7 +72,9 @@ export function SpaceCard({ tour, cache }: { tour: TourSummary; cache: DetailCac
  const isPlan = !!src && src === planSrc
  const started = startedOn(tour.createdAt)
 
- return <Link ref={ref} to={`/spaces/${tour.id}`} className="spaces-card">
+ return <Link ref={ref} to={`/spaces/${tour.id}`} className="spaces-card" data-vt-morph-to={FIRST_FLOOR}
+  // Load the space as soon as the card is pointed at, so it opens without waiting.
+  onPointerEnter={() => prefetchTourRequest(tour.id)} onPointerDown={() => prefetchTourRequest(tour.id)} onFocus={() => prefetchTourRequest(tour.id)}>
   <div className={`spaces-card-visual ${isPlan ? 'spaces-card-visual--plan' : ''} ${src && !isPlan ? 'skeleton-bg' : ''}`}>
    {src ? <img src={src} alt="" loading="lazy" decoding="async" onError={() => setFailed(src)} /> : <PlanPlaceholder />}
   </div>

@@ -20,8 +20,8 @@ export default function TourEmbed({ title, path }: { title: string; path: string
  }
 
  const option = (kind: Kind, icon: 'link' | 'code', label: string, hint: string) =>
-  <button type="button" className={`tour-share-btn${copied === kind ? ' is-copied' : ''}`} title={hint} onClick={() => { void copy(kind) }}>
-   <Icon name={copied === kind ? 'check' : icon} size={15} />
+  <button type="button" className={`tour-share-btn${copied === kind ? ' is-copied did-confirm' : ''}`} title={hint} onClick={() => { void copy(kind) }}>
+   <span key={copied === kind ? 'done' : 'idle'} className={copied === kind ? 'blur-swap' : 'tour-share-icon'}><Icon name={copied === kind ? 'check' : icon} size={15} /></span>
    <span>{copied === kind ? 'Copied to clipboard' : label}</span>
   </button>
 

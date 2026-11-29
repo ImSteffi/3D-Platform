@@ -3,7 +3,7 @@ import {
  BufferGeometry, Color, DoubleSide, Float32BufferAttribute, Group, LineBasicMaterial, LineSegments, Mesh, MeshBasicMaterial,
  PerspectiveCamera, PlaneGeometry, Points, PointsMaterial, Quaternion, Scene, SRGBColorSpace, Texture, Vector3, WebGLRenderer,
 } from 'three'
-import { Spinner } from '../../../../shared/ui'
+import { Spinner, useRubberBand } from '../../../../shared/ui'
 import { pad } from '../../../spaces/pages/SpacePage/spaceModel'
 import type { SpatialFrame } from '../../api/tourRequests'
 import { buildFrameCloud, loadImage } from './pointCloud'
@@ -24,6 +24,8 @@ export default function SpatialContextViewer({ frames, bare = false }: { frames:
  const [loading, setLoading] = useState(true)
  const [failed, setFailed] = useState('')
  const [current, setCurrent] = useState<number | null>(null)
+ const strip = useRef<HTMLOListElement>(null)
+ useRubberBand(strip, !bare)
  const usable = frames.filter(frame => frame.camera && frame.depthUrl && frame.imageUrl)
 
  useEffect(() => {
@@ -277,7 +279,7 @@ export default function SpatialContextViewer({ frames, bare = false }: { frames:
    <span className="num">{current === null ? `${usable.length} cameras` : `${current + 1} of ${usable.length}`}</span>
    <span className="spatial-hint">Click the view to look around with the mouse, fly with W A S D (Shift faster), Esc to let go. Pick a photo to look from its camera.</span>
   </div>
-  <ol className="spatial-strip">
+  <ol ref={strip} className="spatial-strip">
    {usable.map((frame, position) => <li key={frame.index}>
     <button type="button" className="spatial-thumb" aria-pressed={current === position} disabled={loading}
      aria-label={`Look from photo ${pad(frame.pointSeq)}`} onClick={() => { setCurrent(position); goTo.current(frame.index) }}>

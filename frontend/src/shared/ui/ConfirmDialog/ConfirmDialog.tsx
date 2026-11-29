@@ -13,11 +13,15 @@ export type ConfirmDialogProps = {
  /** Label shown on the confirm button while busy. Default "Deleting…". */
  busyLabel?: string
  error?: string
+ /** danger (default): the action removes or changes something for good. primary: an ordinary next step. */
+ tone?: 'danger' | 'primary'
+ /** The way out, for example "Not now". Default "Cancel". */
+ cancelLabel?: string
  onConfirm: () => void
  onCancel: () => void
 }
 
-export default function ConfirmDialog({ title, children, confirmLabel, busy = false, busyLabel = 'Deleting…', error,
+export default function ConfirmDialog({ title, children, confirmLabel, busy = false, busyLabel = 'Deleting…', error, tone = 'danger', cancelLabel = 'Cancel',
  onConfirm, onCancel }: ConfirmDialogProps) {
  const dialog = useRef<HTMLDialogElement>(null)
  const cancel = useRef<HTMLButtonElement>(null)
@@ -37,8 +41,8 @@ export default function ConfirmDialog({ title, children, confirmLabel, busy = fa
   <div id={id + '-description'} className="confirm-dialog-description">{children}</div>
   {error && <p className="confirm-dialog-error" role="alert">{error}</p>}
   <div className="confirm-dialog-actions">
-   <button ref={cancel} type="button" className="btn btn-secondary" disabled={busy} onClick={onCancel}>Cancel</button>
-   <button type="button" className="btn btn-danger" disabled={busy} onClick={onConfirm}>{busy ? busyLabel : confirmLabel}</button>
+   <button ref={cancel} type="button" className="btn btn-secondary" disabled={busy} onClick={onCancel}>{cancelLabel}</button>
+   <button type="button" className={`btn btn-${tone}`} disabled={busy} onClick={onConfirm}>{busy ? busyLabel : confirmLabel}</button>
   </div>
  </dialog>, document.body)
 }

@@ -59,6 +59,8 @@ public class SplatService {
     static final long MAX_UPLOAD_BYTES = 300L * 1024 * 1024;
     /** What the browser uploads after converting, and what the viewer loads. */
     static final List<String> UPLOADS = List.of("scene.sog", "scene.voxel.json", "scene.voxel.bin");
+    /** Largest 3DGS the team may bring in themselves (a PLY of two million splats is about 500 MB). */
+    static final long MAX_IMPORT_BYTES = 1024L * 1024 * 1024;
 
     private final JdbcTemplate db;
     private final AtlasClient atlas;
@@ -366,7 +368,7 @@ public class SplatService {
                 String.class, areaId);
         var base = TourRequestService.safeName(names) + " - 3DGS";
         return switch (kind) {
-            case "raw" -> new Download(base + " raw.spz", List.of(run.sourceKey()));
+            case "raw" -> new Download(base + " raw" + (run.sourceKey().endsWith(".ply") ? ".ply" : ".spz"), List.of(run.sourceKey()));
             case "collisions" -> {
                 if (!run.sogReady() || !run.voxelsReady()) throw error(409, "This floor's 3DGS has no collisions yet. Convert it first.");
                 yield new Download(base + " with collisions.zip",
@@ -429,6 +431,49 @@ public class SplatService {
         return status(areaId);
     }
 
+    /**
+     * A 3DGS the team made elsewhere (another tool, or an earlier Atlas run kept on a computer): it becomes the floor's 3DGS
+     * at once, without Atlas or a spatial context. Like an Atlas result it is then converted in the team's browser:
+     * the viewer file first, then, when asked, the collision (voxels).
+     */
+    public Status importSource(long tourId, long areaId, InputStream body, long length, Authentication authentication) throws IOException {
+        admin(authentication);
+        var floor = folder(tourId, areaId);
+        if (length > MAX_IMPORT_BYTES) throw error(413, "That 3DGS is too large. Use one under 1 GB.");
+        var latest = latest(areaId);
+        if (latest != null && "RUNNING".equals(latest.status())) throw error(409, "A 3DGS is being made for this floor. Wait until it is done.");
+        var temp = Files.createTempFile("splat-import-", ".bin");
+        try {
+            long copied;
+            try (var out = Files.newOutputStream(temp)) { copied = body.transferTo(out); }
+            if (copied == 0) throw error(400, "The file is empty.");
+            if (copied > MAX_IMPORT_BYTES) throw error(413, "That 3DGS is too large. Use one under 1 GB.");
+            var format = sourceFormat(temp);
+            if (format == null) throw error(400, "Use a 3DGS file: .spz or .ply.");
+            var publicId = UUID.randomUUID();
+            var folder = floor + "splats/import-" + publicId + "/";
+            r2.putObject(PutObjectRequest.builder().bucket(bucket).key(folder + "source." + format).contentType("application/octet-stream").build(),
+                    RequestBody.fromFile(temp));
+            put(folder + "settings.json", settings(null).getBytes(StandardCharsets.UTF_8), "application/json");
+            db.update("""
+                    INSERT INTO splat_runs (area_id, public_id, status, source_object_key, folder_key, finished_at)
+                    VALUES (?, ?, 'SUCCEEDED', ?, ?, now())""", areaId, publicId, folder + "source." + format, folder);
+        } finally {
+            Files.deleteIfExists(temp);
+        }
+        return status(areaId);
+    }
+
+    /** "spz" (gzip, as Atlas and Niantic's tools write it) or "ply" (the usual 3DGS file), by the file's first bytes; else null. */
+    static String sourceFormat(Path file) throws IOException {
+        byte[] head = new byte[4];
+        int read;
+        try (var in = Files.newInputStream(file)) { read = in.readNBytes(head, 0, 4); }
+        if (read >= 2 && (head[0] & 0xff) == 0x1f && (head[1] & 0xff) == 0x8b) return "spz";
+        if (read >= 4 && head[0] == 'p' && head[1] == 'l' && head[2] == 'y' && (head[3] == '\n' || head[3] == '\r')) return "ply";
+        return null;
+    }
+
     /** Where each floor stands, for the 3D panel. */
     public List<Status> list(long tourId, Authentication authentication) {
         admin(authentication);
@@ -438,12 +483,14 @@ public class SplatService {
 
     private Status status(long areaId) {
         var run = latest(areaId);
-        if (run == null) return new Status(areaId, "NONE", null, null, 0, 0, null, false, false, null, null, null, atlas.configured(), false);
+        if (run == null) return new Status(areaId, "NONE", null, null, 0, 0, null, false, false, null, null, null, atlas.configured(), false, null, false);
         var progress = uploading.get(run.id());
         boolean made = "SUCCEEDED".equals(run.status());
         return new Status(areaId, run.status(), run.phase(), run.error(), progress == null ? 0 : progress[0], progress == null ? 0 : progress[1],
                 made && run.sogReady() ? "/api/public/splats/" + run.publicId() : null, made && run.sogReady(), made && run.voxelsReady(),
-                run.splatCount(), run.createdAt(), run.finishedAt(), atlas.configured(), retryFree(run));
+                run.splatCount(), run.createdAt(), run.finishedAt(), atlas.configured(), retryFree(run),
+                run.sourceKey() == null ? null : run.sourceKey().endsWith(".ply") ? "ply" : "spz",
+                run.spatialRunId() == null && run.operationId() == null);
     }
 
     /** A made 3DGS's viewer file (public: its address is a random id). Voxels only once they are complete. */
@@ -529,5 +576,9 @@ public class SplatService {
     public record Status(long areaId, String status, String phase, String error, int uploaded, int total, String scene,
             boolean sogReady, boolean voxelsReady, Integer splatCount, Instant createdAt, Instant finishedAt, boolean configured,
             /** Atlas finished but storing failed: trying again only fetches the result, without paying Atlas. */
-            boolean retryFree) {}
+            boolean retryFree,
+            /** The kept 3DGS file the browser converts from: "spz" or "ply"; null before there is one. */
+            String sourceFormat,
+            /** Brought in by the team (Import 3DGS), not made by Atlas. */
+            boolean imported) {}
 }

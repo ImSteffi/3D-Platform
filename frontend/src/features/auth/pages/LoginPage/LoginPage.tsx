@@ -4,7 +4,7 @@ import { useState, type FormEvent } from "react";
 import { useNavigate } from "react-router";
 import { login } from "../../api/auth.ts";
 import Backdrop from "../../../../shared/layout/Backdrop/Backdrop.tsx";
-import { Button, Field, Icon, InlineError, Panel } from "../../../../shared/ui";
+import { Button, Field, Icon, InlineError, Panel, pageTransition } from "../../../../shared/ui";
 
 export default function LoginPage() {
   const [email, setEmail] = useState("");
@@ -24,7 +24,8 @@ export default function LoginPage() {
 
     try {
       await login(email, password);
-      navigate("/spaces", { replace: true });
+      // The form folds away and the app grows in around it, held until the sidebar is there.
+      pageTransition(() => navigate("/spaces", { replace: true }), { kind: "login", waitFor: ".sidebar" });
     } catch (error) {
       setError(
         error instanceof Error ? error.message : "Connection to server failed.",

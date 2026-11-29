@@ -49,7 +49,7 @@ type Props = {
  /** The request's send button, shown under this floor's photos. */
  send?: ReactNode
  /** Photos added to this floor directly (no plan or spot needed). Omit to hide the floor gallery. */
- floorPhotos?: { uploading: FloorUpload | null; onAdd: (files: File[]) => void; onDelete: (photoId: number) => void; onDeleteAll: () => Promise<boolean> }
+ floorPhotos?: { uploading: FloorUpload | null; onAdd: (files: File[]) => void; onDelete: (photoId: number) => Promise<boolean> | void; onDeleteAll: () => Promise<boolean> }
  /** Team only: this floor's 3D (the 3DGS or its spatial context), shown next to the plan. */
  stage?: ReactNode
 }
@@ -106,6 +106,9 @@ export default function AreaSection({ tour, area, entries, version, busy, readOn
  const tour3d = !admin ? area.tour3d ?? null : null
  const making = !admin && !tourMade && !!area.spatialReady && !tour3d
  const wide = making || !!tour3d || !!stage
+ // A tour that finishes while this page is open wipes in once: a real entrance. A tour that was already there just shows.
+ const [sawMaking, setSawMaking] = useState(making)
+ if (making && !sawMaking) setSawMaking(true)
  const [sharing, setSharing] = useState(false)
 
  // A floor plan pasted from the clipboard: the paste button, or Ctrl/Cmd+V while the plan box is focused or hovered.
@@ -221,10 +224,11 @@ export default function AreaSection({ tour, area, entries, version, busy, readOn
       <div className="area-actions area-plan-btns">
        <Button variant="secondary" icon="edit" disabled={busy} onClick={() => onSketch(area)}>Draw floor plan</Button>
        <FileButton variant={primary ? 'primary' : 'secondary'} icon="upload" accept={planPickerAccept} disabled={busy} onFiles={files => onPlan(area, files[0])}>Upload floor plan</FileButton>
-       <Button variant="quiet" icon="copy" disabled={busy} onClick={pasteFromClipboard}>Paste from clipboard</Button>
       </div>
       {pasteAlert}
-      <p>Add this floor&rsquo;s plan. A JPG, PNG or WebP image works, and so does a clear photo of a hand-drawn sketch: mark the rooms, doors and stairs.</p>
+      {/* Two choices up front (Hick's law); pasting is the third way in, offered in the sentence. */}
+      <p>Add this floor&rsquo;s plan. A JPG, PNG or WebP image works, and so does a clear photo of a hand-drawn sketch: mark the rooms, doors and stairs.
+       {' '}Copied an image? <button type="button" className="area-paste-link" disabled={busy} onClick={pasteFromClipboard}>Paste it</button> or press Ctrl+V here.</p>
      </div>
      : <p className="area-quiet">This floor has no plan.</p>}
     {planOpen && (area.canUndoPlan || area.canRedoPlan) && <div className="area-plan-history" role="group" aria-label="Plan history">
@@ -237,7 +241,7 @@ export default function AreaSection({ tour, area, entries, version, busy, readOn
    {/* The operator sees photos only once there are some: no empty section and no title. */}
    {stage && <div className="area-tour3d area-tour3d--team">{stage}</div>}
    {making && <div className="area-making" role="status"><p>We are making your 3D tour</p></div>}
-   {tour3d && <div className="area-tour3d">
+   {tour3d && <div className={`area-tour3d${sawMaking ? ' area-tour3d--arrived' : ''}`}>
     <div className="area-tour3d-stage">
      <iframe title={`3D tour of ${area.name}`} allow="fullscreen; xr-spatial-tracking; pointer-lock" allowFullScreen src={tour3d} />
     </div>

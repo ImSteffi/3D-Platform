@@ -1,0 +1,4 @@
+/* A person's round picture (Avatar.tsx): their framed photo, or their initials on ink. */
+.avatar { position: relative; display: inline-grid; place-items: center; flex: none; overflow: hidden; border-radius: 50%; background: var(--ink); color: #fff; font-family: var(--mono); font-weight: 500; line-height: 1; user-select: none; isolation: isolate; }
+.avatar--photo { background: var(--fill); }
+.avatar img { position: absolute; max-width: none; pointer-events: none; }

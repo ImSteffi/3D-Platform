@@ -1,5 +1,5 @@
 /* Space page (Place mode): the header. */
-.space { animation: arrive var(--t-panel) var(--ease) both; }
+/* No entrance: this page is opened many times a day (frequency of use); the route fades in, and that is enough. */
 
 /* Header: name + context line | help. Nothing here is a tab. */
 .space-head { align-items: center; flex-wrap: wrap; gap: var(--s-3) var(--s-4); }

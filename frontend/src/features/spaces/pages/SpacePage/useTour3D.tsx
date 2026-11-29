@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import {
- getSpaceTour, getSplats, splatSourceUrl, startSplats, uploadSplatFile, type SpaceTour, type SplatStatus, type TourArea, type TourDetail,
+ getSpaceTour, getSplats, importSplat, splatSourceUrl, startSplats, uploadSplatFile, type SpaceTour, type SplatStatus, type TourArea, type TourDetail,
 } from '../../../tours/api/tourRequests'
 import type { ConvertWhat } from './splatConvert'
 import { entriesOf } from './spaceModel'
@@ -26,6 +26,9 @@ export function useTour3D(tour: TourDetail, enabled: boolean): Tour3D {
    entries.filter(entry => entry.area.id === area.id && entry.point.hasPhoto).length + (area.photos?.length ?? 0)]))
  }, [tour])
  const [splats, setSplats] = useState<SplatStatus[]>([])
+ // The latest list, for a conversion that started before it changed.
+ const splatsRef = useRef(splats)
+ useEffect(() => { splatsRef.current = splats }, [splats])
  const anyMaking = splats.some(splat => splat.status === 'RUNNING')
  const [refresh, setRefresh] = useState(0)
  useEffect(() => {
@@ -73,7 +76,8 @@ export function useTour3D(tour: TourDetail, enabled: boolean): Tour3D {
   step('Starting…')
   try {
    const { convertSplat } = await import('./splatConvert')
-   const files = await convertSplat(splatSourceUrl(tour.id, areaId), what, step)
+   const format = splatsRef.current.find(splat => splat.areaId === areaId)?.sourceFormat ?? 'spz'
+   const files = await convertSplat(splatSourceUrl(tour.id, areaId), what, step, format)
    // The voxels' .bin goes first: the .json completes them.
    const order = (name: string) => name.endsWith('.json') ? 1 : 0
    for (const file of [...files].sort((a, b) => order(a.name) - order(b.name))) {
@@ -83,7 +87,7 @@ export function useTour3D(tour: TourDetail, enabled: boolean): Tour3D {
    if (what === 'sog') prepared.current.add(areaId)
   } catch (reason) {
    const message = reason instanceof Error ? reason.message : String(reason)
-   setConvertErrors(current => ({ ...current, [areaId]: { what, message: `${what === 'sog' ? 'Preparing the 3DGS' : 'Generating the voxels'} failed: ${message}` } }))
+   setConvertErrors(current => ({ ...current, [areaId]: { what, message: `${what === 'sog' ? 'Preparing the 3DGS' : 'Generating the collision'} failed: ${message}` } }))
   } finally {
    running.current = false
    setConverting(null)
@@ -100,6 +104,39 @@ export function useTour3D(tour: TourDetail, enabled: boolean): Tour3D {
   const timer = window.setTimeout(() => { void convert(next.areaId, 'sog') }, 0)
   return () => window.clearTimeout(timer)
  }, [splats, converting, convertErrors, convert])
+ /**
+  * A 3DGS the team made elsewhere becomes the floor's 3DGS. It is then prepared for the viewer here as usual, and the
+  * floor offers to generate its collision right after (offerCollision).
+  */
+ const [importing, setImporting] = useState<{ areaId: number; share: number } | null>(null)
+ const [offerCollision, setOfferCollision] = useState<number[]>([])
+ async function importFile(areaId: number, file: File) {
+  setImporting({ areaId, share: 0 })
+  setConvertErrors(current => { const next = { ...current }; delete next[areaId]; return next })
+  try {
+   const made = await importSplat(tour.id, areaId, file, share => setImporting({ areaId, share }))
+   prepared.current.delete(areaId)
+   setSplats(current => [...current.filter(splat => splat.areaId !== areaId), made])
+   setOfferCollision(current => [...current.filter(id => id !== areaId), areaId])
+   return ''
+  } catch (reason) { return reason instanceof Error ? reason.message : 'The 3DGS could not be uploaded. Please try again.' }
+  finally { setImporting(null) }
+ }
+ /** Collision files made elsewhere: the .bin first, then the .json (which completes them). */
+ async function importCollision(areaId: number, files: File[]) {
+  const bin = files.find(file => file.name.endsWith('.bin'))
+  const json = files.find(file => file.name.endsWith('.json'))
+  if (!bin || !json) return 'Choose both collision files: the .voxel.bin and the .voxel.json.'
+  try {
+   setConverting({ areaId, what: 'voxels', step: 'Uploading the collision…' })
+   await uploadSplatFile(tour.id, areaId, 'scene.voxel.bin', new Uint8Array(await bin.arrayBuffer()))
+   await uploadSplatFile(tour.id, areaId, 'scene.voxel.json', new Uint8Array(await json.arrayBuffer()))
+   setOfferCollision(current => current.filter(id => id !== areaId))
+   return ''
+  } catch (reason) { return reason instanceof Error ? reason.message : 'The collision files could not be uploaded. Please try again.' }
+  finally { setConverting(null); setRefresh(n => n + 1) }
+ }
+
  // Closing the tab stops a conversion: ask first.
  useEffect(() => {
   if (!converting) return
@@ -126,7 +163,10 @@ export function useTour3D(tour: TourDetail, enabled: boolean): Tour3D {
   stage: area => enabled ? <Floor3DCard key={area.id} tour={tour} area={area} photoCount={counts[area.id] ?? 0} splat={splatOf(area.id)}
    converting={converting?.areaId === area.id ? converting : null} busyElsewhere={!!converting && converting.areaId !== area.id}
    convertError={convertErrors[area.id] ?? null} tourId={tourIdFor(area.id)} version={version}
-   onEdit={() => setEditing(area.id)} onGenerate={() => generate(area.id)} onConvert={what => { void convert(area.id, what) }} /> : null,
+   importing={importing?.areaId === area.id ? importing.share : null} offerCollision={offerCollision.includes(area.id)}
+   onImport={file => importFile(area.id, file)} onImportCollision={files => importCollision(area.id, files)}
+   onDismissOffer={() => setOfferCollision(current => current.filter(id => id !== area.id))}
+   onEdit={() => setEditing(area.id)} onGenerate={() => generate(area.id)} onConvert={what => { setOfferCollision(current => current.filter(id => id !== area.id)); void convert(area.id, what) }} /> : null,
   editor: enabled && editing !== null ? <TourEditor tour={tour} areaId={editing} scenes={walkableScenes} saved={saved} onSaved={setSaved}
    onClose={() => { setEditing(null); setVersion(current => current + 1) }} /> : null,
  }

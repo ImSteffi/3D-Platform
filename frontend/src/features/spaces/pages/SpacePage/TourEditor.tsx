@@ -63,6 +63,11 @@ export default function TourEditor({ tour, areaId, scenes, saved, onSaved, onClo
  const [saving, setSaving] = useState(false)
  const [error, setError] = useState('')
  const [note, setNote] = useState('')
+ // The last save, shown for a moment as "Saved" with a check that rings once.
+ const [savedAt, setSavedAt] = useState(0)
+ const [justSaved, setJustSaved] = useState(false)
+ const savedTimer = useRef(0)
+ useEffect(() => () => window.clearTimeout(savedTimer.current), [])
  const frame = useRef<HTMLIFrameElement>(null)
  const stepRef = useRef(step)
  useEffect(() => { stepRef.current = step }, [step])
@@ -78,6 +83,10 @@ export default function TourEditor({ tour, areaId, scenes, saved, onSaved, onClo
   try {
    const result = await saveSpaceTour(tour.id, { ...next, scenes: Object.fromEntries(Object.entries(scenes).map(([id, scene]) => [id, scene])) })
    onSaved(result)
+   setSavedAt(Date.now())
+   setJustSaved(true)
+   window.clearTimeout(savedTimer.current)
+   savedTimer.current = window.setTimeout(() => setJustSaved(false), 1600)
   } catch (reason) { setError(reason instanceof Error ? reason.message : 'The change could not be saved.') }
   finally { setSaving(false) }
  }, [tour.id, scenes, onSaved])
@@ -229,7 +238,7 @@ export default function TourEditor({ tour, areaId, scenes, saved, onSaved, onClo
    <div className="te-title">
     <h2>{name(shown)}</h2>
     <p>{step?.kind === 'spawn' || (step?.kind === 'look' && step.spawn) ? 'Setting where people start on this floor'
-     : step?.kind === 'look' ? 'Setting the view people arrive with' : step?.kind === 'end' ? `Placing the end of a teleport from ${name(areaId)}` : saving ? 'Saving…' : error ? '' : others.length === 0 ? 'Teleports need another floor with a 3DGS' : 'Changes save automatically'}</p>
+     : step?.kind === 'look' ? 'Setting the view people arrive with' : step?.kind === 'end' ? `Placing the end of a teleport from ${name(areaId)}` : saving ? 'Saving…' : error ? '' : justSaved ? <span key={savedAt} className="te-saved"><span className="te-saved-dot did-confirm"><Icon name="check" size={12} /></span>Saved</span> : others.length === 0 ? 'Teleports need another floor with a 3DGS' : 'Changes save automatically'}</p>
    </div>
    <div className="te-bar-btns">
     {!step && <Button variant="secondary" icon="pin" disabled={!ready} onClick={() => { setSelected(null); setDraft(null); setNote(''); setStep({ kind: 'spawn' }) }}>Edit spawn</Button>}

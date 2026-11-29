@@ -33,6 +33,13 @@ public class User {
     @Column(name = "is_owner", nullable = false)
     private boolean owner;
 
+    // Profile photo: the original image's storage key, and how it is framed (JSON, see AvatarService.Frame). Null: no photo.
+    @Column(name = "avatar_key", length = 300)
+    private String avatarKey;
+
+    @Column(name = "avatar_frame", length = 2000)
+    private String avatarFrame;
+
     protected User() {
     }
 
@@ -70,6 +77,11 @@ public class User {
     public boolean isOwner() {
         return owner;
     }
+
+    public String getAvatarKey() { return avatarKey; }
+    public String getAvatarFrame() { return avatarFrame; }
+    public void setAvatar(String key, String frame) { this.avatarKey = key; this.avatarFrame = frame; }
+    public void setAvatarFrame(String frame) { this.avatarFrame = frame; }
 
     /** A team member: can do all the work, but is not the owner. */
     public static User admin(String displayName, String email, String passwordHash) {

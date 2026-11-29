@@ -2,11 +2,11 @@ import { useCallback, useEffect, useState } from 'react'
 import { useParams } from 'react-router'
 import { useBackdrop } from '../../../../shared/layout/Backdrop'
 import { Button, EmptyState, InlineError, Panel, Skeleton, SkeletonGroup } from '../../../../shared/ui'
-import { getTourRequest, photoUrl, type TourDetail } from '../../../tours/api/tourRequests'
+import { getTourRequest, photoUrl, takeTourRequest, type TourDetail } from '../../../tours/api/tourRequests'
 import { useLiveTour } from '../../../tours/api/useLiveTour'
 import SpaceSections from './SpaceSections'
 import DeliveredSpace from './DeliveredSpace'
-import { message, plural, type Run, type SpaceProps } from './spaceModel'
+import { FIRST_FLOOR, message, plural, type Run, type SpaceProps } from './spaceModel'
 import './SpacePage.css'
 import BackLink from '../../../../shared/ui/BackLink/BackLink'
 import { useWorkspaceUser } from '../../../../shared/layout/WorkspaceLayout/WorkspaceContext'
@@ -27,7 +27,7 @@ function SpaceSkeleton() {
   </header>
   <Skeleton width={130} height={46} radius={999} index={4} />
   <div className="sections">
-   <Panel as="section" padding="none" className="area">
+   <Panel as="section" padding="none" className="area area--skeleton">
     <div className="area-head">
      <Skeleton width={120} height={24} radius={10} index={5} />
      <div className="space-skel-actions">
@@ -78,7 +78,7 @@ export default function SpacePage() {
  useEffect(() => {
   if (!valid) return
   let active = true
-  getTourRequest(id).then(found => { if (active) { setLoaded({ id, tour: found }); setError('') } })
+  takeTourRequest(id).then(found => { if (active) { setLoaded({ id, tour: found }); setError('') } })
    .catch(reason => { if (active) setFailure({ id, text: message(reason, 'We could not load this space.'), attempt }) })
   return () => { active = false }
  }, [id, valid, attempt])
@@ -118,7 +118,7 @@ export default function SpacePage() {
  return <main className="page space">
   <header className="page-header space-head">
    <div className="space-head-title">
-    <BackLink to={admin ? '/users' : '/spaces'} />
+    <BackLink to={admin ? '/users' : '/spaces'} morph={admin ? undefined : { from: FIRST_FLOOR, to: `a.spaces-card[href="/spaces/${tour.id}"]` }} />
     <h1>{tour.name}</h1>
     <p>{line}</p>
    </div>

@@ -1,5 +1,5 @@
 import { useEffect, useEffectEvent, useId, useRef, useState } from 'react'
-import { Button, ConfirmDialog, Field, Icon, InlineError, Panel, StatusPill } from '../../../../shared/ui'
+import { Button, ConfirmDialog, Field, Icon, InlineError, Panel, StatusPill, useRubberBand } from '../../../../shared/ui'
 import PlanView from '../PlanView/PlanView'
 import { deletePhoto, photoUrl, planUrl, reviewPhotos, type TourArea, type TourDetail, type TourPoint } from '../../api/tourRequests'
 import FitPlan from './FitPlan'
@@ -45,6 +45,7 @@ export default function PhotoDesk({ tour, onTour, mode, editable = false }: Prop
  const [deleteError, setDeleteError] = useState('')
  const noteField = useRef<HTMLTextAreaElement>(null)
  const strip = useRef<HTMLOListElement>(null)
+ useRubberBand(strip, review)
  const thumbs = useRef(new Map<number, HTMLElement>())
  const noteId = useId()
 

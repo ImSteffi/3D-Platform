@@ -9,7 +9,7 @@
 .spaces-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: var(--s-5); }
 .spaces-grid > li { display: flex; min-width: 0; }
 
-.spaces-card { display: flex; flex-direction: column; width: 100%; min-width: 0; padding: var(--s-2); border-radius: var(--r-panel); background: var(--glass); border: 1px solid var(--edge); box-shadow: var(--shadow-panel); -webkit-backdrop-filter: var(--blur); backdrop-filter: var(--blur); color: var(--ink); animation: arrive var(--t-panel) var(--ease) both; transition: transform var(--t-fast) var(--ease), background-color var(--t-fast) var(--ease), box-shadow var(--t-fast) var(--ease); }
+.spaces-card { display: flex; flex-direction: column; width: 100%; min-width: 0; padding: var(--s-2); border-radius: var(--r-panel); background: var(--glass); border: 1px solid var(--edge); box-shadow: var(--shadow-panel); -webkit-backdrop-filter: var(--blur); backdrop-filter: var(--blur); color: var(--ink); transition: transform var(--t-fast) var(--ease), background-color var(--t-fast) var(--ease), box-shadow var(--t-fast) var(--ease); }
 .spaces-card:hover { transform: translateY(-3px); box-shadow: var(--shadow-panel), var(--shadow-chip); }
 .spaces-card:active { transform: translateY(0) scale(.99); }
 .spaces-card:focus-visible { outline-offset: 3px; }

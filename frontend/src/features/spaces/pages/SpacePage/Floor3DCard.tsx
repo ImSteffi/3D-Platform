@@ -1,4 +1,4 @@
-import { lazy, Suspense, useCallback, useState } from 'react'
+import { lazy, Suspense, useCallback, useRef, useState } from 'react'
 import { Button, ConfirmDialog, Spinner } from '../../../../shared/ui'
 import { splatDownloadUrl, type SplatStatus, type TourArea, type TourDetail } from '../../../tours/api/tourRequests'
 import SpatialContext, { type SpatialState } from '../../../tours/components/SpatialContext/SpatialContext'
@@ -33,6 +33,15 @@ type CardProps = {
  /** Starts (or retries) the 3DGS at Atlas; resolves to an error message, or '' when it started. */
  onGenerate: () => Promise<string>
  onConvert: (what: ConvertWhat) => void
+ /** A 3DGS being uploaded by Import, as the share sent (0 to 1); null when none. */
+ importing: number | null
+ /** Just imported: offer to generate the collision right away. */
+ offerCollision: boolean
+ /** Brings in a 3DGS made elsewhere (.spz or .ply); resolves to an error message, or '' when it is in. */
+ onImport: (file: File) => Promise<string>
+ /** Brings in collision files made elsewhere (.voxel.bin and .voxel.json); resolves to an error message, or ''. */
+ onImportCollision: (files: File[]) => Promise<string>
+ onDismissOffer: () => void
 }
 
 /** What a 3DGS being made says, by step. */
@@ -52,7 +61,8 @@ function spatialMessage(photoCount: number, status: SpatialState['status']) {
 }
 
 /** One floor's 3D, inside its floor card: the 3DGS or spatial context, the switch between them, and the buttons that make or edit them. */
-export default function Floor3DCard({ tour, area, photoCount, splat, converting, busyElsewhere, convertError, tourId, version, onEdit, onGenerate, onConvert }: CardProps) {
+export default function Floor3DCard({ tour, area, photoCount, splat, converting, busyElsewhere, convertError, tourId, version, onEdit, onGenerate, onConvert,
+ importing, offerCollision, onImport, onImportCollision, onDismissOffer }: CardProps) {
  const [spatial, setSpatial] = useState<SpatialState>({ frames: null, fresh: [], status: 'LOADING' })
  const onReady = useCallback((state: SpatialState) => setSpatial(state), [])
  const frames = spatial.frames
@@ -81,8 +91,31 @@ export default function Floor3DCard({ tour, area, photoCount, splat, converting,
   if (problem) setStartError(problem); else setConfirming(false)
  }
 
+ // Import: a 3DGS file (replacing the floor's 3DGS asks first), or collision files.
+ const sourceInput = useRef<HTMLInputElement>(null)
+ const collisionInput = useRef<HTMLInputElement>(null)
+ const [replacing, setReplacing] = useState<File | null>(null)
+ const [importError, setImportError] = useState('')
+ async function bring(file: File) {
+  setReplacing(null); setImportError('')
+  setImportError(await onImport(file))
+ }
+ function pickSource(file: File | undefined) {
+  if (!file) return
+  if (splat?.status === 'SUCCEEDED') setReplacing(file)
+  else void bring(file)
+ }
+ async function pickCollision(files: File[]) {
+  if (!files.length) return
+  setImportError('')
+  setImportError(await onImportCollision(files))
+ }
+ const canImport = !making && !converting && importing === null
+
  // What the stage says on top of its picture: the 3DGS being made, converted in this browser, or failing.
- const notice = converting ? { text: converting.step, busy: true }
+ const notice = importing !== null ? { text: `Uploading the 3DGS: ${Math.round(importing * 100)}%`, busy: true }
+  : converting ? { text: converting.step, busy: true }
+  : importError ? { text: importError, error: true }
   : making && splat ? { text: splatProgress(splat), busy: true }
   : awaitingSog && !convertError ? { text: busyElsewhere ? 'Waiting for the other floor to finish preparing…' : 'Preparing the 3DGS for the viewer…', busy: true }
   : convertError ? { text: convertError.message, error: true }
@@ -91,11 +124,11 @@ export default function Floor3DCard({ tour, area, photoCount, splat, converting,
 
  let action = null
  if (scene && showing === 'spatial') action = null
- else if (converting?.what === 'voxels') action = <Button variant="primary" icon="cube" loading disabled>Generating voxels</Button>
+ else if (converting?.what === 'voxels') action = <Button variant="primary" icon="cube" loading disabled>Generating collision</Button>
  else if (scene && walkable) action = <Button variant="primary" icon="edit" onClick={onEdit}>Edit 3DGS</Button>
- // Visible in fly mode; the voxels add walking and teleports.
+ // Visible in fly mode; the collision (voxels) adds walking and teleports. It is made on this computer's graphics card.
  else if (scene) action = <Button variant="primary" icon="cube" disabled={busyElsewhere} title={busyElsewhere ? 'Another floor is being converted in this browser.' : undefined}
-  onClick={() => onConvert('voxels')}>{convertError?.what === 'voxels' ? 'TRY VOXELS AGAIN' : 'GENERATE VOXELS'}</Button>
+  onClick={() => onConvert('voxels')}>{convertError?.what === 'voxels' ? 'Try collision again' : 'Generate collision'}</Button>
  else if (awaitingSog) action = convertError
   ? <Button variant="primary" icon="cube" disabled={busyElsewhere} onClick={() => onConvert('sog')}>TRY AGAIN</Button>
   : <Button variant="primary" icon="cube" loading disabled>Preparing 3DGS</Button>
@@ -121,7 +154,7 @@ export default function Floor3DCard({ tour, area, photoCount, splat, converting,
    {notice && (!scene || showing === '3dgs') && <p className={`panel3d-notice${notice.error ? ' panel3d-notice--error' : ''}`} role={notice.error ? 'alert' : 'status'}>
     {notice.busy && <Spinner size={13} />} {notice.text}
    </p>}
-   {scene && !walkable && showing === '3dgs' && !notice && <p className="panel3d-badge">Fly mode: no voxels yet</p>}
+   {scene && !walkable && showing === '3dgs' && !notice && <p className="panel3d-badge">Fly mode: no collision yet</p>}
   </div>
   {scene && <div className="panel3d-switch" role="group" aria-label="What to show">
    <button type="button" aria-pressed={showing === '3dgs'} onClick={() => setView('3dgs')}>3DGS</button>
@@ -138,15 +171,33 @@ export default function Floor3DCard({ tour, area, photoCount, splat, converting,
     {scene && showing === '3dgs' && <Button variant="secondary" icon="share" aria-expanded={sharing} onClick={() => setSharing(open => !open)}>Share</Button>}
     {/* The team only (this card is never shown to customers): the floor's 3DGS as files. */}
     {splat?.status === 'SUCCEEDED' && showing === '3dgs' && <FloorMenu label={`Download the 3DGS of ${area.name}`} text="Download 3DGS" up>
-     <Button variant="quiet" href={splatDownloadUrl(tour.id, area.id, 'raw')} download>3DGS raw (.spz)</Button>
+     <Button variant="quiet" href={splatDownloadUrl(tour.id, area.id, 'raw')} download>3DGS raw (.{splat.sourceFormat ?? 'spz'})</Button>
      {walkable
       ? <Button variant="quiet" href={splatDownloadUrl(tour.id, area.id, 'collisions')} download>3DGS with collisions (.zip)</Button>
-      : <Button variant="quiet" disabled title="Generate the voxels first.">3DGS with collisions: no voxels yet</Button>}
+      : <Button variant="quiet" disabled title="Generate the collision first.">3DGS with collisions: no collision yet</Button>}
     </FloorMenu>}
+    {/* Team only: a 3DGS or its collision made elsewhere (another tool, another computer). */}
+    {(!scene || showing === '3dgs') && <FloorMenu label={`Import a 3DGS for ${area.name}`} text="Import" up>
+     <Button variant="quiet" icon="upload" disabled={!canImport} onClick={() => sourceInput.current?.click()}>3DGS file (.spz or .ply)</Button>
+     <Button variant="quiet" icon="upload" disabled={!canImport || !scene} title={!scene ? 'Import or generate the 3DGS first.' : undefined}
+      onClick={() => collisionInput.current?.click()}>Collision files (.voxel.bin + .voxel.json)</Button>
+    </FloorMenu>}
+    <input ref={sourceInput} type="file" accept=".spz,.ply" hidden onChange={event => { pickSource(event.target.files?.[0]); event.target.value = '' }} />
+    <input ref={collisionInput} type="file" accept=".bin,.json" multiple hidden onChange={event => { void pickCollision([...(event.target.files ?? [])]); event.target.value = '' }} />
     {scene && showing === '3dgs' && sharing && <SharePanel url={new URL(src, window.location.origin).href} name={area.name} />}
    </div>
   </div>
 
+  {replacing && <ConfirmDialog title="Replace this floor's 3DGS?" confirmLabel="Replace 3DGS" busyLabel="Uploading…"
+   onConfirm={() => { void bring(replacing) }} onCancel={() => setReplacing(null)}>
+   <p><strong>{replacing.name}</strong> becomes the 3DGS of {area.name}. The current one and its collision are no longer shown;
+    teleports on this floor may need placing again.</p>
+  </ConfirmDialog>}
+  {offerCollision && scene && !walkable && !converting && <ConfirmDialog title="Generate the collision now?" confirmLabel="Generate collision" busyLabel="Starting…" tone="primary" cancelLabel="Not now"
+   onConfirm={() => onConvert('voxels')} onCancel={onDismissOffer}>
+   <p>The 3DGS is in and shows in fly mode. The collision lets people walk in it and makes teleports possible.</p>
+   <p>It is made on this computer&rsquo;s graphics card and takes a minute or two. You can also do it later with Generate collision.</p>
+  </ConfirmDialog>}
   {confirming && <ConfirmDialog title={splat?.retryFree ? 'Fetch the 3DGS again?' : 'Generate the 3DGS?'}
    confirmLabel={splat?.retryFree ? 'Try again' : 'Generate 3DGS'} busy={starting} busyLabel="Starting…" error={startError}
    onConfirm={() => { void generate() }} onCancel={() => setConfirming(false)}>

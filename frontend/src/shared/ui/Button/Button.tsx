@@ -1,5 +1,5 @@
 import './Button.css'
-import type { MouseEvent, ReactNode } from 'react'
+import { useState, type MouseEvent, type ReactNode } from 'react'
 import { Link } from 'react-router'
 import Icon, { type IconName } from '../Icon/Icon'
 
@@ -56,10 +56,17 @@ export default function Button({
 }: ButtonProps) {
   const inactive = disabled || loading
   const iconSize = size === 'lg' ? 18 : 17
-  const classes = `btn btn-${variant === 'ghost' ? 'secondary' : variant}${size === 'lg' ? ' btn-lg' : ''}${block ? ' btn-block' : ''}${children == null ? ' btn-icon-only' : ''}${loading ? ' btn-loading' : ''} ${className}`.trim()
+  // When the icon changes (Copy → check), the new one blurs in; turning into a check also rings the button once.
+  const [shownIcon, setShownIcon] = useState(icon)
+  const [swaps, setSwaps] = useState(0)
+  if (icon !== shownIcon) { setShownIcon(icon); setSwaps(count => count + 1) }
+  const confirmed = swaps > 0 && icon === 'check'
+  const classes = `btn btn-${variant === 'ghost' ? 'secondary' : variant}${size === 'lg' ? ' btn-lg' : ''}${block ? ' btn-block' : ''}${children == null ? ' btn-icon-only' : ''}${loading ? ' btn-loading' : ''}${confirmed ? ' did-confirm' : ''} ${className}`.trim()
   const content = (
     <>
-      {loading ? <span className="btn-spinner" aria-hidden="true" /> : icon && <Icon name={icon} size={iconSize} />}
+      {loading ? <span className="btn-spinner" aria-hidden="true" /> : icon && (swaps > 0
+        ? <span key={swaps} className="blur-swap" aria-hidden="true"><Icon name={icon} size={iconSize} /></span>
+        : <Icon name={icon} size={iconSize} />)}
       {children != null && <span className="btn-label">{children}</span>}
       {iconAfter && <Icon name={iconAfter} size={iconSize} />}
     </>

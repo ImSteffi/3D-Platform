@@ -1,5 +1,5 @@
 /**
- * Converts a floor's 3DGS from Atlas (.spz) into what the tour viewer loads, in this browser, so the server only stores
+ * Converts a floor's 3DGS (Atlas's .spz, or a .spz or .ply the team imported) into what the tour viewer loads, in this browser, so the server only stores
  * files. The same splat-transform steps the first test tours were made with:
  * - 'sog': the 3DGS rotated upright as scene.sog (makes it visible, in fly mode);
  * - 'voxels': its solid parts (opacity ≥ 0.5, simplified to 250 000 splats) as scene.voxel.json/.bin, 5 cm voxels
@@ -11,8 +11,22 @@ export type ConvertWhat = 'sog' | 'voxels'
 /** One converted file, ready to upload. */
 export type ConvertedFile = { name: string; bytes: Uint8Array }
 
-export async function convertSplat(sourceUrl: string, what: ConvertWhat, onStep: (text: string) => void): Promise<ConvertedFile[]> {
- if (!('gpu' in navigator)) throw new Error('This browser has no WebGPU. Use a recent Chrome, Edge or Brave.')
+/** Said when this computer cannot do the GPU work: what to do instead. */
+const NO_GPU = 'This computer cannot do it: the browser has no access to a graphics card (WebGPU). '
+ + 'Use a computer with a graphics card and a recent Chrome, Edge or Brave, or make the files elsewhere and use Import.'
+
+/** Checks, before anything is downloaded, that this browser can use a graphics card for the conversion. */
+export async function checkGpu(): Promise<void> {
+ const gpu = (navigator as Navigator & { gpu?: { requestAdapter: () => Promise<unknown> } }).gpu
+ if (!gpu) throw new Error(NO_GPU)
+ const adapter = await gpu.requestAdapter().catch(() => null)
+ if (!adapter) throw new Error(NO_GPU)
+}
+
+/** `format`: the kept 3DGS file's kind, Atlas's .spz or an imported .ply. */
+export async function convertSplat(sourceUrl: string, what: ConvertWhat, onStep: (text: string) => void, format: 'spz' | 'ply' = 'spz'): Promise<ConvertedFile[]> {
+ onStep('Checking the graphics card…')
+ await checkGpu()
  onStep('Loading the converter…')
  const [st, pc] = await Promise.all([import('@playcanvas/splat-transform'), import('playcanvas')])
 
@@ -35,7 +49,7 @@ export async function convertSplat(sourceUrl: string, what: ConvertWhat, onStep:
  const fileSystem = new st.UrlReadFileSystem(absolute.slice(0, slash + 1))
  const pool = st.createChunkDataPool()
  onStep('Downloading the 3DGS…')
- const [source] = await st.readFile({ filename: absolute.slice(slash + 1), inputFormat: 'spz', fileSystem })
+ const [source] = await st.readFile({ filename: absolute.slice(slash + 1), inputFormat: format, fileSystem })
  if (!source) throw new Error('The 3DGS file is empty.')
  try {
   const options = { createDevice }

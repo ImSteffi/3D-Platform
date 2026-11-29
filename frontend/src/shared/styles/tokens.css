@@ -46,7 +46,8 @@
  --r-card: 20px;
  --r-control: 14px;
  --r-pill: 999px;
- --shadow: 0 24px 48px -24px rgba(40, 30, 15, .38), 0 2px 6px rgba(40, 30, 15, .06);
+ /* A 28px blur, not more: a wider one on the large panels is slow to paint (it held up opening a space by ~100ms). */
+ --shadow: 0 14px 28px -16px rgba(40, 30, 15, .36), 0 2px 6px rgba(40, 30, 15, .06);
  --shadow-panel: 0 1px 0 rgba(255, 255, 255, .7) inset, var(--shadow);
  --shadow-chip: 0 10px 24px -12px rgba(40, 30, 15, .5);
 

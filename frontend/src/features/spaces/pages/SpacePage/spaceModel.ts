@@ -43,3 +43,6 @@ export function floorState(status: TourStatus, area: TourArea): FloorState {
  return area.points.some(point => !point.hasPhoto) ? 'photos' : 'photos-in'
 }
 export const needsYou = (state: FloorState) => state === 'no-plan' || state === 'retake' || state === 'photos'
+
+/** The first floor of a loaded space (not its skeleton), or a delivered space's tour: what a space's card opens into, and shrinks back from. */
+export const FIRST_FLOOR = '.sections > section.area:not(.area--skeleton), .delivered > :first-child'

@@ -1,7 +1,7 @@
 import { useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useNavigate } from 'react-router'
-import { Button, ConfirmDialog, Field, InlineError, Panel, Segmented } from '../../../../shared/ui'
+import { Button, ConfirmDialog, Field, InlineError, Panel, Segmented, pageTransition } from '../../../../shared/ui'
 import CaptureSession from '../../../capture/components/CaptureSession/CaptureSession'
 import PlanSketcher from '../../../tours/components/PlanSketcher/PlanSketcher'
 import { forgetSketch, sketchKey } from '../../../tours/components/PlanSketcher/sketchStorage'
@@ -14,7 +14,7 @@ import type { FloorUpload } from './FloorGallery'
 import AreaSection from './AreaSection'
 import TourAnalytics from './TourAnalytics'
 import { useTour3D } from './useTour3D'
-import { entriesOf, floorState, message, needsYou, pad, plural, type Entry, type SpaceProps } from './spaceModel'
+import { entriesOf, FIRST_FLOOR, floorState, message, needsYou, pad, plural, type Entry, type SpaceProps } from './spaceModel'
 import './SpaceSections.css'
 
 const MAX_AREAS = 20
@@ -199,8 +199,28 @@ export default function SpaceSections({ tour, version, busy, run, fail, apply, s
   setSelected(null)
  }
 
+ /**
+  * Floors ⇄ analytics as one card changing its contents: the first floor's card becomes the analytics card and back.
+  * Going to analytics, the other floors first fade out (a moment), so they do not vanish under the moving card. The card
+  * waits until the analytics have loaded, so it lands at its final size.
+  */
+ const leaving = useRef<HTMLDivElement>(null)
+ function switchView(next: 'plans' | 'analytics') {
+  const first = document.querySelector(FIRST_FLOOR)
+  const go = () => pageTransition(() => setView(next), next === 'analytics'
+   ? { kind: 'swap', waitFor: '.sections > .analytics.is-loaded', morph: { from: first, to: '.sections > .analytics', shell: true } }
+   : { kind: 'swap', morph: { from: document.querySelector('.sections > .analytics'), to: FIRST_FLOOR, shell: true } })
+  const sections = leaving.current
+  if (next === 'analytics' && sections && tour.areas.length > 1 && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+   sections.classList.add('is-leaving')
+   window.setTimeout(() => { go(); window.setTimeout(() => sections.classList.remove('is-leaving'), 50) }, 160)
+  } else go()
+ }
+
  // There is no send button: plans and photos reach the team as they are uploaded.
- return <div className="sections">
+ // In analytics the floors stay mounted, only hidden: coming back shows them at once (their plans, photos and 3D are still
+ // loaded), instead of building every floor again while the card is landing.
+ return <div ref={leaving} className={`sections${plans ? "" : " is-analytics"}`}>
   {/* Action row: add plan on the left */}
   {!sectionsOnly && <div className={`sections-actions ${adding ? 'is-adding' : ''}`.trim()}>
    {adding ? <Panel as="form" padding="sm" className="add-form" aria-label="Add a plan" onSubmit={event => { void add(event) }}>
@@ -214,10 +234,14 @@ export default function SpaceSections({ tour, version, busy, run, fail, apply, s
     </div>
     <InlineError>{addError}</InlineError>
    </Panel> : <div className="add-plan">
-    {plans && <Button variant="secondary" icon="plus" disabled={full} onClick={() => setAdding(true)}>Add floor</Button>}
-    {!gallery && <Button variant={plans ? 'secondary' : 'primary'} icon={plans ? 'chart' : 'back'} aria-pressed={!plans}
-     onClick={() => setView(plans ? 'analytics' : 'plans')}>{plans ? 'Analytics' : 'Back to floors'}</Button>}
+    {/* Floors or analytics: a two-way switch, so nothing in the row changes width or jumps when the view changes. */}
+    {!gallery && <Segmented aria-label="Show" className="sections-view" value={view} onChange={switchView}
+     options={[{ value: 'plans', label: 'Floors' }, { value: 'analytics', label: 'Analytics' }]} />}
     {onShare && !gallery && <Button variant="secondary" icon="share" onClick={onShare}>Share</Button>}
+    {/* Last in the row, so it can fade out with analytics without moving anything else. */}
+    <span className={`sections-add${plans ? '' : ' is-away'}`} inert={!plans}>
+     <Button variant="secondary" icon="plus" disabled={full} onClick={() => setAdding(true)}>Add floor</Button>
+    </span>
     {full && plans && <p className="row-reason">A space can have up to {MAX_AREAS} plans.</p>}
    </div>}
    {draft && <div className="sections-next">
@@ -227,13 +251,13 @@ export default function SpaceSections({ tour, version, busy, run, fail, apply, s
 
   {view === 'analytics' && <TourAnalytics tour={tour} />}
   {/* One section per floor */}
-  {plans && states.map(({ area }) => <AreaSection key={area.id} tour={tour} area={area} entries={entries.filter(entry => entry.area.id === area.id)} version={version}
+  {states.map(({ area }) => <AreaSection key={area.id} tour={tour} area={area} entries={entries.filter(entry => entry.area.id === area.id)} version={version}
    busy={busy} readOnly={sectionsOnly} primary={area.id === primaryArea} selected={selected} waiting={claimed} srcOf={srcOf}
    onSelect={entry => setSelected(entry.point.id === selected ? null : entry.point.id)}
    onFiles={(files, entry) => addFiles(area, files, entry)} onDelete={entry => { setDeleteError(''); setPhotoToDelete(entry) }}
    onCamera={entry => setCamera(entry?.point.id ?? null)}
    onPlan={plan} onSketch={area => guarded(area, 'draw', () => setSketching(area))} onRemove={removePlan} onRename={(area, name) => run(() => rename(area.id, name))} onStepPlan={(area, forward) => guarded(area, 'replace', () => { void run(() => stepPlan(tour.id, area.id, forward), true) })} onRemovePlan={area => guarded(area, 'unplan', () => { void run(() => dropPlan(tour.id, area.id), true).then(done => { if (done) forgetSketch(sketchKey(area.id)) }) })} removable={!gallery && (draft || tour.areas.length > 1)}
-   floorPhotos={{ uploading: floorUploads[area.id] ?? null, onAdd: files => { void addFloorPhotos(area, files) }, onDelete: photoId => { void run(() => deleteFloorPhoto(tour.id, photoId)) }, onDeleteAll: () => run(() => deleteFloorPhotos(tour.id, area.id)) }} admin={admin ? { markTo: `/review/${tour.id}` } : undefined} stage={three.stage(area)} />)}
+   floorPhotos={{ uploading: floorUploads[area.id] ?? null, onAdd: files => { void addFloorPhotos(area, files) }, onDelete: photoId => run(() => deleteFloorPhoto(tour.id, photoId)), onDeleteAll: () => run(() => deleteFloorPhotos(tour.id, area.id)) }} admin={admin ? { markTo: `/review/${tour.id}` } : undefined} stage={three.stage(area)} />)}
   {plans && tour.areas.length === 0 && <Panel><p className="sections-none">{sectionsOnly ? 'This space has no floor plans.'
    : 'No floors yet. Click Add floor for each floor or building, then upload a photo of its floor plan or draw it by hand.'}</p></Panel>}
 

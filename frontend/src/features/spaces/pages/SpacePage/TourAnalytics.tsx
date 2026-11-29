@@ -28,7 +28,7 @@ export default function TourAnalytics({ tour }: { tour: TourDetail }) {
  const show = (key: Key, totals: AnalyticsTotals) => key === 'averageSeconds' ? duration(totals.averageSeconds) : totals[key].toLocaleString()
  const series = (key: Key) => stats?.days.map(day => day[key]) ?? []
 
- return <Panel as="section" className="analytics analytics--rich" aria-label="Analytics">
+ return <Panel as="section" className={`analytics analytics--rich${stats || error ? " is-loaded" : ""}`} aria-label="Analytics">
   <header className="analytics-head">
    <div>
     <h2>Analytics</h2>

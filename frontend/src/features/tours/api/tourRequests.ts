@@ -144,6 +144,25 @@ const adminRoot = '/api/admin/tour-requests'
 
 export const getTourRequests = () => get<TourSummary[]>(root)
 export const getTourRequest = (id: number) => get<TourDetail>(`${base(id)}`)
+/**
+ * A space loaded ahead, when its card is pointed at or pressed, so the card can open into the page at once instead of
+ * waiting for the data after the click. Kept for a few seconds; the page takes it once.
+ */
+const ahead = new Map<number, { at: number; detail: Promise<TourDetail> }>()
+const AHEAD_MS = 8000
+export function prefetchTourRequest(id: number) {
+ const kept = ahead.get(id)
+ if (kept && Date.now() - kept.at < AHEAD_MS) return
+ const detail = getTourRequest(id)
+ detail.catch(() => ahead.delete(id))
+ ahead.set(id, { at: Date.now(), detail })
+}
+/** The space loaded ahead if there is a fresh one, else loads it now. */
+export function takeTourRequest(id: number): Promise<TourDetail> {
+ const kept = ahead.get(id)
+ ahead.delete(id)
+ return kept && Date.now() - kept.at < AHEAD_MS ? kept.detail : getTourRequest(id)
+}
 export type AnalyticsCount = { label: string; views: number }
 export type AnalyticsTotals = { views: number; visitors: number; averageSeconds: number; embeds: number }
 export type TourAnalytics = {
@@ -446,6 +465,10 @@ export type SplatStatus = {
  configured: boolean
  /** Failed after Atlas finished: trying again only fetches the result again, without Atlas credits. */
  retryFree: boolean
+ /** The kept 3DGS file the browser converts from; null before there is one. */
+ sourceFormat: 'spz' | 'ply' | null
+ /** Brought in by the team (Import 3DGS), not made by Atlas. */
+ imported: boolean
 }
 export const getSplats = (id: number) => get<SplatStatus[]>(`${adminRoot}/${id}/splats`)
 /** Spends Atlas credits, unless it only converts a kept result again (retryFree). */
@@ -455,6 +478,31 @@ export const splatSourceUrl = (id: number, areaId: number) => `${adminRoot}/${id
 /** The team keeps a floor's 3DGS: Atlas's raw .spz, or the walkable viewer files (with collisions) as a ZIP. */
 export const splatDownloadUrl = (id: number, areaId: number, kind: 'raw' | 'collisions') => `${adminRoot}/${id}/areas/${areaId}/splats/download/${kind}`
 /** Uploads one converted file: scene.sog, or scene.voxel.bin then scene.voxel.json. */
+/**
+ * A 3DGS the team made elsewhere (.spz or .ply) becomes the floor's 3DGS. Sent with progress (these files are large):
+ * onProgress gets the share sent, 0 to 1.
+ */
+export async function importSplat(id: number, areaId: number, file: File, onProgress: (share: number) => void): Promise<SplatStatus> {
+ const csrfResponse = await fetch('/api/auth/csrf', { credentials: 'same-origin' })
+ await check(csrfResponse)
+ const csrf: { headerName: string; token: string } = await csrfResponse.json()
+ return new Promise((resolve, reject) => {
+  const request = new XMLHttpRequest()
+  request.open('PUT', `${adminRoot}/${id}/areas/${areaId}/splats/source`)
+  request.withCredentials = true
+  request.setRequestHeader(csrf.headerName, csrf.token)
+  request.setRequestHeader('Content-Type', 'application/octet-stream')
+  request.upload.onprogress = event => { if (event.lengthComputable) onProgress(event.loaded / event.total) }
+  request.onload = () => {
+   let body: { message?: string } | null
+   try { body = JSON.parse(request.responseText) } catch { body = null }
+   if (request.status >= 200 && request.status < 300 && body) resolve(body as SplatStatus)
+   else reject(new Error(body?.message ?? (request.status === 413 ? 'That 3DGS is too large.' : 'The 3DGS could not be uploaded. Please try again.')))
+  }
+  request.onerror = () => reject(new Error('The connection broke while uploading. Please try again.'))
+  request.send(file)
+ })
+}
 export const uploadSplatFile = (id: number, areaId: number, name: string, bytes: Uint8Array) =>
  send<SplatStatus>('PUT', `${adminRoot}/${id}/areas/${areaId}/splats/files/${encodeURIComponent(name)}`, undefined,
   new File([bytes as BlobPart], name, { type: name.endsWith('.json') ? 'application/json' : 'application/octet-stream' }))
