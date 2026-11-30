@@ -118,7 +118,7 @@ export default function SpacePage() {
  return <main className="page space">
   <header className="page-header space-head">
    <div className="space-head-title">
-    <BackLink to={admin ? '/users' : '/spaces'} morph={admin ? undefined : { from: FIRST_FLOOR, to: `a.spaces-card[href="/spaces/${tour.id}"]` }} />
+    <BackLink to={admin ? '/users' : '/spaces'} morph={{ from: FIRST_FLOOR, to: `a.spaces-card[href="/spaces/${tour.id}"]`, backOnly: admin }} />
     <h1>{tour.name}</h1>
     <p>{line}</p>
    </div>

@@ -198,8 +198,10 @@ button:disabled, fieldset:disabled button, [aria-disabled='true'] { cursor: not-
  */
 :root:is([data-vt='open'], [data-vt='close'], [data-vt='card']) .route-content { animation-duration: 1ms; }
 :root[data-vt='open'] :is(.space-head, .sections-actions) { animation: vt-rise-in 420ms 160ms cubic-bezier(.22, 1, .36, 1) backwards; }
-:root[data-vt='close'] :is(.page-header, .spaces-card:not([data-vt-landed])) { animation: vt-rise-in 420ms 140ms cubic-bezier(.22, 1, .36, 1) backwards; }
-:root[data-vt='card'] :is(.page-header, .sections-actions, .spaces-card:not([data-vt-landed])) { animation: vt-rise-in 420ms 180ms cubic-bezier(.22, 1, .36, 1) backwards; }
+:root[data-vt='close'] :is(.spaces-card:not([data-vt-landed]), .route-content main > :not([data-vt-landed]):not(:has([data-vt-landed]))) { animation: vt-rise-in 420ms 140ms cubic-bezier(.22, 1, .36, 1) backwards; }
+/* Around a card moving between pages, the rest of the new page rises in: every part of it that is not (and does not hold)
+   the card that landed, and the other cards next to it. */
+:root[data-vt='card'] :is(.sections-actions, .spaces-card:not([data-vt-landed]), .route-content main > :not([data-vt-landed]):not(:has([data-vt-landed]))) { animation: vt-rise-in 420ms 180ms cubic-bezier(.22, 1, .36, 1) backwards; }
 /* The card with nowhere to go (no card on the new page) fades and settles back where it is; a card with nothing to come
    from grows in. `scale`, not `transform`: the transition layer places the card with its own transform. */
 @keyframes vt-card-leave { to { opacity: 0; scale: .96; } }

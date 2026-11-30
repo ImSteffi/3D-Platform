@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
-import { Button, Icon, Panel, Spinner } from '../../../../shared/ui'
+import { Button, Icon, Panel, Spinner, useTransitionSettled } from '../../../../shared/ui'
 import { loadSketch, sketchKey } from '../../../tours/components/PlanSketcher/sketchStorage'
 import PlanView from '../../../tours/components/PlanView/PlanView'
 import { onGalleryLink, planUrl, type TourArea, type TourDetail } from '../../../tours/api/tourRequests'
@@ -76,6 +76,8 @@ function imageIn(data: DataTransfer | null): File | undefined {
 export default function AreaSection({ tour, area, entries, version, busy, readOnly = false, primary, selected, waiting, srcOf, onSelect, onFiles, onDelete, onCamera, onPlan, onSketch, onRemove, onRemovePlan, onRename, onStepPlan, admin, send, removable = true, floorPhotos, stage }: Props) {
  const status = tour.status
  const state = floorState(status, area)
+ // The 3D tour starts once the page has come in: started during the motion, it holds up the card on its way.
+ const settled = useTransitionSettled()
  /** Photos can be added, replaced and deleted. */
  const open = !readOnly && status !== 'DELIVERED'
  const [renaming, setRenaming] = useState(false)
@@ -243,7 +245,7 @@ export default function AreaSection({ tour, area, entries, version, busy, readOn
    {making && <div className="area-making" role="status"><p>We are making your 3D tour</p></div>}
    {tour3d && <div className={`area-tour3d${sawMaking ? ' area-tour3d--arrived' : ''}`}>
     <div className="area-tour3d-stage">
-     <iframe title={`3D tour of ${area.name}`} allow="fullscreen; xr-spatial-tracking; pointer-lock" allowFullScreen src={tour3d} />
+     {settled && <iframe title={`3D tour of ${area.name}`} allow="fullscreen; xr-spatial-tracking; pointer-lock" allowFullScreen src={tour3d} />}
     </div>
     <div className="area-tour3d-actions">
      <Button variant="secondary" icon="share" aria-expanded={sharing} onClick={() => setSharing(open => !open)}>Share</Button>

@@ -1,5 +1,5 @@
 import { lazy, Suspense, useCallback, useRef, useState } from 'react'
-import { Button, ConfirmDialog, Spinner } from '../../../../shared/ui'
+import { Button, ConfirmDialog, Spinner, useTransitionSettled } from '../../../../shared/ui'
 import { splatDownloadUrl, type SplatStatus, type TourArea, type TourDetail } from '../../../tours/api/tourRequests'
 import SpatialContext, { type SpatialState } from '../../../tours/components/SpatialContext/SpatialContext'
 import type { ConvertWhat } from './splatConvert'
@@ -74,6 +74,8 @@ export default function Floor3DCard({ tour, area, photoCount, splat, converting,
  const awaitingSog = splat?.status === 'SUCCEEDED' && !splat.sogReady
  const walkable = !!splat?.voxelsReady
  const [view, setView] = useState<View>('3dgs')
+ // The viewer starts once the page has come in: started during the motion, it holds up the card on its way.
+ const settled = useTransitionSettled()
  const [sharing, setSharing] = useState(false)
  const showing: View = scene ? view : 'spatial'
  const src = tourId
@@ -140,7 +142,9 @@ export default function Floor3DCard({ tour, area, photoCount, splat, converting,
 
  return <article className="panel3d-card" aria-label={area.name}>
   <div className="panel3d-stage on-dark">
-   {showing === '3dgs' && scene
+   {!settled && (scene || spatialReady)
+    ? <div className="panel3d-splat" aria-hidden="true" />
+    : showing === '3dgs' && scene
     ? <iframe key={`${version}-${scene}-${walkable}`} className="panel3d-splat" title={`3DGS of ${area.name}`} allow="fullscreen; xr-spatial-tracking; pointer-lock" src={src} />
     : spatialReady
     ? <Suspense fallback={<Spinner block label="Loading the spatial context" />}><SpatialContextViewer frames={frames} bare /></Suspense>

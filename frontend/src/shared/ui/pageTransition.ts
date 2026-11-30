@@ -1,3 +1,4 @@
+import { useSyncExternalStore } from 'react'
 import { flushSync } from 'react-dom'
 
 /**
@@ -72,6 +73,17 @@ function release(element: HTMLElement) {
 }
 
 let running = false
+const listeners = new Set<() => void>()
+function setRunning(value: boolean) { running = value; for (const listener of listeners) listener() }
+
+/**
+ * False while a page transition runs, true once it is over. Heavy contents (a 3D viewer's frame) wait for it: started
+ * during the motion they hold up the main thread and the card stutters on its way.
+ */
+export function useTransitionSettled() {
+ return useSyncExternalStore(listener => { listeners.add(listener); return () => { listeners.delete(listener) } }, () => !running, () => true)
+}
+
 /** The newest transition; an older one's clean-up must not clear a newer one's kind. */
 let latest = 0
 /** Longest CSS entrance keyed on data-vt (login: 300ms delay + 560ms). */
@@ -93,7 +105,7 @@ export function pageTransition(update: () => void, { kind = 'page', waitFor, mor
   if (morph?.shell) element.classList.add('vt-shell')
   named.push(element)
  }
- running = true
+ setRunning(true)
  const token = ++latest
  const from = morph?.from ?? null
  // A change of view inside one page (swap) keeps the page; any other change replaces it, and the old page is skipped
@@ -119,7 +131,7 @@ export function pageTransition(update: () => void, { kind = 'page', waitFor, mor
  transition.finished.finally(() => {
   for (const element of named.splice(0)) release(element)
   delete root.dataset.vtCard
-  running = false
+  setRunning(false)
   // The live page is still rising in (plain CSS keyed on data-vt), so the kind stays until that is done.
   window.setTimeout(() => { if (token === latest) delete root.dataset.vt }, SETTLE_MS)
  })

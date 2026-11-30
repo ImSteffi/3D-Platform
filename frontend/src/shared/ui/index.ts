@@ -75,4 +75,4 @@ export { default as OrganizationMark } from './OrganizationMark/OrganizationMark
 export { default as Skeleton, SkeletonGroup } from './Skeleton/Skeleton'
 export type { SkeletonProps, SkeletonGroupProps } from './Skeleton/Skeleton'
 export { useRubberBand } from './useRubberBand'
-export { pageTransition, type PageTransition } from './pageTransition'
+export { pageTransition, useTransitionSettled, type PageTransition } from './pageTransition'

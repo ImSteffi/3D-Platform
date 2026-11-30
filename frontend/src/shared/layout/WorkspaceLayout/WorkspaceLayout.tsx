@@ -1,7 +1,7 @@
 import { PLATFORM_NAME } from '../../brand'
 import { useEffect, useRef, useState, type MouseEvent } from 'react'
 import { pageTransition } from '../../ui/pageTransition'
-import { hasPageCard, PAGE_CARD } from './pageCards'
+import { changePage, notePage } from './pageCards'
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router'
 import { getCurrentUser, logout, type CurrentUser } from '../../../features/auth/api/auth'
 import { getAdminTourRequests, getTourRequests, type TourSummary } from '../../../features/tours/api/tourRequests'
@@ -35,7 +35,9 @@ function Shell() {
  const accountToggle = useRef<HTMLButtonElement>(null)
  const accountSignOut = useRef<HTMLButtonElement>(null)
  const navigate = useNavigate()
- const { pathname } = useLocation()
+ const { pathname, key: locationKey } = useLocation()
+ // Remembers where each page was opened from, so Back can move its card into that page's card (BackLink).
+ useEffect(() => { notePage(locationKey, pathname) }, [locationKey, pathname])
  const backdrop = useBackdropState()
  const routeKey = routeKeyOf(pathname)
  const operator = !!user?.platformAdmin
@@ -105,11 +107,10 @@ function Shell() {
   if (to === window.location.pathname + window.location.search + window.location.hash) return
   event.preventDefault()
   const morphTo = link.dataset.vtMorphTo
-  if (morphTo) { pageTransition(() => navigate(to), { kind: 'open', morph: { from: link, to: morphTo, shell: true } }); return }
-  // Between pages that each have a card (Spaces, Learn, a space): the card stays and changes its contents.
-  const card = document.querySelector(PAGE_CARD)
-  if (card && hasPageCard(url.pathname)) { pageTransition(() => navigate(to), { kind: 'card', morph: { from: card, to: PAGE_CARD, shell: true } }); return }
-  pageTransition(() => navigate(to), { kind: 'page' })
+  // The space remembers it was opened from a card, so Back can shrink it into that card again (BackLink).
+  if (morphTo) { pageTransition(() => navigate(to, { state: { fromCard: true } }), { kind: 'open', morph: { from: link, to: morphTo, shell: true } }); return }
+  // Between pages that each have a card: the card stays and changes its contents.
+  changePage(() => navigate(to), url.pathname)
  }
 
  return <WorkspaceContext.Provider value={user}>
