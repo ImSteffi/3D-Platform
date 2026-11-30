@@ -1,7 +1,7 @@
 .login-page { position: relative; min-height: 100svh; display: grid; place-items: center; padding: var(--margin); }
 .login-panel { z-index: 1; width: min(100%, 420px); animation: arrive var(--t-panel) var(--ease) both; }
 .login-brand { display: flex; align-items: center; gap: 10px; font-size: 16px; font-weight: 600; letter-spacing: -.01em; color: var(--ink); }
-.login-brand-symbol { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 10px; background: var(--ink); color: #fff; }
+.login-brand-symbol { display: grid; place-items: center; width: 30px; height: 30px; border-radius: var(--r-xs); background: var(--ink); color: #fff; }
 .login-panel h1 { margin-top: var(--s-7); font-size: 26px; }
 .login-form { display: flex; flex-direction: column; gap: var(--s-4); margin-top: var(--s-5); }
 .login-form .btn { margin-top: var(--s-2); }

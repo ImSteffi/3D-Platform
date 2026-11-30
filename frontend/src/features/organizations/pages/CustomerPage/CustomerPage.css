@@ -8,7 +8,7 @@
 .admin-space-title h2 { font-size: 22px; overflow-wrap: anywhere; }
 .admin-space-meta { display: flex; align-items: center; flex-wrap: wrap; gap: var(--s-2) var(--s-3); margin-top: var(--s-2); font-size: 13px; color: var(--ink-2); }
 .admin-space-actions { display: flex; align-items: center; flex-wrap: wrap; gap: var(--s-2); }
-.admin-space-link { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 var(--s-3); border-radius: 22px; font-size: 14px; font-weight: 500; color: var(--ink); transition: background-color var(--t-fast) var(--ease); }
+.admin-space-link { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 var(--s-3); border-radius: var(--r-pill); font-size: 14px; font-weight: 500; color: var(--ink); transition: background-color var(--t-fast) var(--ease); }
 .admin-space-link:hover { background: var(--fill); }
 .admin-space-actions .btn[aria-expanded='true'] svg { transform: rotate(180deg); }
 
@@ -53,7 +53,7 @@
 /* Compact list rows: location tag + name */
 .person-page .admin-space-head { padding: var(--s-2) 0; }
 .person-page .admin-space-name { display: flex; align-items: center; gap: var(--s-2); font-size: 15px; font-weight: 600; margin: 0; }
-.admin-space-pin { display: inline-grid; place-items: center; width: 26px; height: 26px; border-radius: 999px; background: var(--surface-2, rgba(0,0,0,.06)); color: var(--ink-2); flex: none; }
+.admin-space-pin { display: inline-grid; place-items: center; width: 26px; height: 26px; border-radius: var(--r-pill); background: var(--surface-2, rgba(0,0,0,.06)); color: var(--ink-2); flex: none; }
 .person-page .admin-space-meta { margin-top: 2px; margin-left: 34px; font-size: 12px; gap: var(--s-2); }
 .person-page .admin-space-actions { gap: var(--s-2); font-size: 13px; }
 
@@ -73,7 +73,7 @@
 
 /* New space for this customer, named after the address */
 .new-space-form { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2); margin-bottom: var(--s-3); }
-.new-space-input { flex: 1 1 260px; min-height: 44px; padding: 0 var(--s-3); border: 1px solid var(--line, rgba(0,0,0,.12)); border-radius: 22px; background: var(--surface, #fff); color: var(--ink); font: inherit; font-size: 14px; }
+.new-space-input { flex: 1 1 260px; min-height: 44px; padding: 0 var(--s-3); border: 1px solid var(--line, rgba(0,0,0,.12)); border-radius: var(--r-pill); background: var(--surface, #fff); color: var(--ink); font: inherit; font-size: 14px; }
 .new-space-form .inline-error { flex-basis: 100%; }
 
 

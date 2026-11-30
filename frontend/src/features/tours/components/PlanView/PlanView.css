@@ -47,7 +47,7 @@ button.plan-dot:active { transform: scale(.94); }
    which stays free for moving the point. */
 .plan-line--turnable::before { content: ''; position: absolute; inset: -6px -9px calc(var(--plan-d) / 2); }
 .plan-line-handle { position: absolute; z-index: 1; left: 50%; top: -7px; width: 14px; height: 14px; margin-left: -7px; border: 2px solid #fff; border-radius: 50%; background: var(--ink); box-shadow: 0 1px 3px rgba(23, 25, 27, .3); }
-.plan-number { position: absolute; display: grid; place-items: center; min-width: 20px; height: 20px; padding: 0 5px; border-radius: 10px; background: var(--ink); color: #fff; font-family: var(--mono); font-size: 11px; font-weight: 500; font-variant-numeric: tabular-nums; line-height: 1; transform: translate(-50%, -50%); pointer-events: none; box-shadow: 0 0 0 1.5px #fff; }
+.plan-number { position: absolute; display: grid; place-items: center; min-width: 20px; height: 20px; padding: 0 5px; border-radius: var(--r-pill); background: var(--ink); color: #fff; font-family: var(--mono); font-size: 11px; font-weight: 500; font-variant-numeric: tabular-nums; line-height: 1; transform: translate(-50%, -50%); pointer-events: none; box-shadow: 0 0 0 1.5px #fff; }
 .plan-marker--retake .plan-number { background: var(--red); }
 .plan-marker--next .plan-number { background: var(--amber); color: var(--ink); }
 

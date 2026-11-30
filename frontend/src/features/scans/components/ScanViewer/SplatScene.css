@@ -14,13 +14,13 @@
 /* Top row: tour name (and the walk notice) on the left, team tools on the right. */
 .lens-top { position: absolute; z-index: 100; top: max(16px, env(safe-area-inset-top)); left: max(16px, env(safe-area-inset-left)); right: max(16px, env(safe-area-inset-right)); display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 8px 12px; pointer-events: none; }
 .lens-top-info { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; min-width: 0; max-width: min(100%, 420px); }
-.lens-name { height: 44px; padding: 0 16px; border-radius: 22px; font-size: 14px; font-weight: 500; line-height: 42px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.lens-name { height: 44px; padding: 0 16px; border-radius: var(--r-pill); font-size: 14px; font-weight: 500; line-height: 42px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .lens-notice { color: var(--on-dark-2); }
 
 .lens-tools { display: flex; flex-direction: column; align-items: flex-end; gap: 8px; margin-left: auto; max-width: 100%; pointer-events: auto; }
-.lens-tools-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 4px; min-height: 44px; padding: 3px 4px 3px 14px; border: 1px solid rgba(246, 245, 242, .14); border-radius: 22px; background: var(--lens-bar); }
+.lens-tools-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 4px; min-height: 44px; padding: 3px 4px 3px 14px; border: 1px solid rgba(246, 245, 242, .14); border-radius: var(--r-pill); background: var(--lens-bar); }
 .lens-tools-label { margin-right: 6px; color: var(--on-dark-2); font-size: 12px; white-space: nowrap; }
-.lens-tool { height: 36px; padding: 0 14px; border: 1px solid transparent; border-radius: 18px; background: rgba(246, 245, 242, .12); color: var(--on-dark); font-size: 13px; font-weight: 500; white-space: nowrap; transition: background-color var(--t-fast) var(--ease), transform var(--t-fast) var(--ease); }
+.lens-tool { height: 36px; padding: 0 14px; border: 1px solid transparent; border-radius: var(--r-pill); background: rgba(246, 245, 242, .12); color: var(--on-dark); font-size: 13px; font-weight: 500; white-space: nowrap; transition: background-color var(--t-fast) var(--ease), transform var(--t-fast) var(--ease); }
 .lens-tool:hover:not(:disabled) { background: rgba(246, 245, 242, .22); }
 .lens-tool:active:not(:disabled) { transform: scale(.97); }
 .lens-tool:focus-visible { outline: 2px solid var(--on-dark); outline-offset: 2px; }

@@ -1,6 +1,6 @@
-.btn { display: inline-flex; align-items: center; justify-content: center; gap: 9px; height: 44px; padding: 0 20px; border: 1px solid transparent; border-radius: 22px; cursor: pointer; font-family: var(--sans); font-size: 14px; font-weight: 500; line-height: 1; white-space: nowrap; text-decoration: none; user-select: none; transition: background-color var(--t-fast) var(--ease), border-color var(--t-fast) var(--ease), color var(--t-fast) var(--ease), transform var(--t-fast) var(--ease), box-shadow var(--t-fast) var(--ease); }
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 9px; height: 44px; padding: 0 20px; border: 1px solid transparent; border-radius: var(--r-pill); cursor: pointer; font-family: var(--sans); font-size: 14px; font-weight: 500; line-height: 1; white-space: nowrap; text-decoration: none; user-select: none; transition: background-color var(--t-fast) var(--ease), border-color var(--t-fast) var(--ease), color var(--t-fast) var(--ease), transform var(--t-fast) var(--ease), box-shadow var(--t-fast) var(--ease); }
 .btn:active:not(:disabled, [aria-disabled='true']) { transform: scale(.975); }
-.btn-lg { height: 50px; padding: 0 22px; border-radius: 25px; font-size: 15px; }
+.btn-lg { height: 50px; padding: 0 22px; border-radius: var(--r-pill); font-size: 15px; }
 .btn-block { display: flex; width: 100%; }
 .btn-icon-only { width: 44px; padding: 0; }
 .btn-icon-only.btn-lg { width: 50px; }

@@ -1,4 +1,4 @@
-.pill { display: inline-flex; align-items: center; gap: 8px; height: 28px; padding: 0 12px 0 10px; border-radius: 14px; background: var(--fill); color: var(--ink-2); font-size: 13px; font-weight: 500; line-height: 1; white-space: nowrap; vertical-align: middle; }
+.pill { display: inline-flex; align-items: center; gap: 8px; height: 28px; padding: 0 12px 0 10px; border-radius: var(--r-pill); background: var(--fill); color: var(--ink-2); font-size: 13px; font-weight: 500; line-height: 1; white-space: nowrap; vertical-align: middle; }
 .pill--plain { padding: 0 12px; }
 .pill i { width: 7px; height: 7px; border-radius: 50%; background: var(--ink-3); flex: none; }
 .pill--amber { background: var(--amber-soft); color: var(--amber-ink); }

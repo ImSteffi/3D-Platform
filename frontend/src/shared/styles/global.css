@@ -101,7 +101,7 @@ button:disabled, fieldset:disabled button, [aria-disabled='true'] { cursor: not-
 .lede { color: var(--ink-2); max-width: 680px; }
 .eyebrow { display: none; }
 .field-error { color: var(--red-ink); font-size: 13px; padding: 6px 0; }
-.status-pill { display: inline-flex; align-items: center; gap: 7px; height: 26px; padding: 0 11px 0 9px; border-radius: 13px; background: var(--fill); font-size: 12px; font-weight: 500; color: var(--ink-2); white-space: nowrap; }
+.status-pill { display: inline-flex; align-items: center; gap: 7px; height: 26px; padding: 0 11px 0 9px; border-radius: var(--r-pill); background: var(--fill); font-size: 12px; font-weight: 500; color: var(--ink-2); white-space: nowrap; }
 .status-pill::before { content: ''; width: 6px; height: 6px; background: var(--ink-3); border-radius: 50%; }
 .status-pill--ready { color: var(--green-ink); background: var(--green-soft); }
 .status-pill--ready::before { background: var(--green); }
@@ -177,7 +177,11 @@ button:disabled, fieldset:disabled button, [aria-disabled='true'] { cursor: not-
  * A space's card opening into its first floor (and back) is one card: the glass card is drawn once, on the transition layer,
  * and only changes size and place; the snapshots are its contents alone (.vt-shell strips their own card), and those cross-fade.
  */
-.vt-shell { transition: none !important; background: transparent !important; border-color: transparent !important; box-shadow: none !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+.vt-shell { isolation: isolate; transition: none !important; background: transparent !important; border-color: transparent !important; box-shadow: none !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+/* The old card's glass while the old page is captured (pageTransition.ts standIn): on screen behind the bare card (the card
+   isolates, so -1 is still above the page), and kept off the transition layer, where the card's glass is drawn already. */
+.vt-standin { position: fixed; z-index: -1; pointer-events: none; view-transition-name: vt-standin; background: var(--glass); border: 1px solid var(--edge); box-shadow: var(--shadow-panel); -webkit-backdrop-filter: var(--blur); backdrop-filter: var(--blur); }
+::view-transition-group(vt-standin) { animation: none; visibility: hidden; }
 /* Same for floors ⇄ analytics: the first floor's card and the analytics card are one card. The card (and its shadow) is on the
    transition layer the whole way, so nothing about it changes when the real card takes over at the end. */
 :root:is([data-vt='open'], [data-vt='close'], [data-vt='swap'], [data-vt='card'])::view-transition-group(vt-morph) {

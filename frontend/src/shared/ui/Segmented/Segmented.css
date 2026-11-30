@@ -2,7 +2,7 @@
 .segmented::-webkit-scrollbar { display: none; }
 .segmented--block { display: flex; }
 .segmented--block .segmented-option { flex: 1; }
-.segmented-option { display: inline-flex; align-items: center; justify-content: center; gap: 7px; height: 36px; padding: 0 14px; border: 0; border-radius: 18px; background: transparent; color: var(--ink-2); font-size: 13px; font-weight: 500; white-space: nowrap; transition: background-color var(--t-fast) var(--ease), color var(--t-fast) var(--ease), box-shadow var(--t-fast) var(--ease); }
+.segmented-option { display: inline-flex; align-items: center; justify-content: center; gap: 7px; height: 36px; padding: 0 14px; border: 0; border-radius: var(--r-pill); background: transparent; color: var(--ink-2); font-size: 13px; font-weight: 500; white-space: nowrap; transition: background-color var(--t-fast) var(--ease), color var(--t-fast) var(--ease), box-shadow var(--t-fast) var(--ease); }
 .segmented-option:hover:not(:disabled, [aria-pressed='true']) { color: var(--ink); background: rgba(255, 255, 255, .5); }
 .segmented-option:active:not(:disabled, [aria-pressed='true']) { background: rgba(255, 255, 255, .7); }
 .segmented-option[aria-pressed='true'] { background: #fff; color: var(--ink); box-shadow: 0 1px 3px rgba(23, 25, 27, .14); }

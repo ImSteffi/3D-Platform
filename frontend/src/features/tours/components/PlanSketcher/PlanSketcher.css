@@ -7,7 +7,7 @@
 .sketcher-head-actions { display: flex; flex-wrap: wrap; gap: 10px; }
 .sketcher-tools { display: flex; flex-wrap: wrap; gap: 6px; }
 .sketcher-gap { flex: 1 1 12px; }
-.sketcher-tool { height: 40px; padding: 0 15px; border: 1px solid var(--hair); border-radius: 20px; background: var(--control); color: var(--ink); font-size: 13px; font-weight: 500; white-space: nowrap; cursor: pointer; transition: background-color var(--t-fast) var(--ease), border-color var(--t-fast) var(--ease), color var(--t-fast) var(--ease), transform var(--t-fast) var(--ease); }
+.sketcher-tool { height: 40px; padding: 0 15px; border: 1px solid var(--hair); border-radius: var(--r-pill); background: var(--control); color: var(--ink); font-size: 13px; font-weight: 500; white-space: nowrap; cursor: pointer; transition: background-color var(--t-fast) var(--ease), border-color var(--t-fast) var(--ease), color var(--t-fast) var(--ease), transform var(--t-fast) var(--ease); }
 .sketcher-tool:hover:not(:disabled, .is-active) { background: #fff; border-color: var(--hair-strong); }
 .sketcher-tool:active:not(:disabled) { transform: scale(.97); }
 .sketcher-tool.is-active { border-color: var(--ink); background: var(--ink); color: #fff; }

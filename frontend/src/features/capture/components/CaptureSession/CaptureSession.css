@@ -52,7 +52,7 @@
 .cap-fallback > p { max-width: 36ch; font-size: 15px; line-height: 1.45; color: var(--on-dark); }
 .cap-fallback .inline-error { width: 100%; max-width: 340px; text-align: left; }
 .cap-fallback-actions { flex: none; width: 100%; max-width: 340px; display: flex; flex-direction: column; align-items: center; gap: var(--s-3); }
-.cap-fallback-actions .btn-lg { min-height: 56px; border-radius: 28px; font-size: 17px; }
+.cap-fallback-actions .btn-lg { min-height: 56px; border-radius: var(--r-panel); font-size: 17px; }
 .cap-fallback-actions .btn-quiet { min-height: 48px; }
 
 /* The plan, expanded: an opaque sheet over the viewfinder. Tap it to go back. */
@@ -76,7 +76,7 @@ button.cap-plan:active { transform: scale(.96); }
 .cap-retake { display: flex; align-items: center; gap: 10px; }
 .cap-retake p { flex: 1; min-width: 0; font-size: 14px; font-weight: 500; line-height: 1.35; color: var(--cap-retake); overflow-wrap: anywhere;
  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; line-clamp: 3; overflow: hidden; }
-.cap-rejected { position: relative; flex: none; width: 48px; height: 48px; padding: 0; border: 2px solid var(--red); border-radius: 10px; background: var(--cap-fill); overflow: hidden; }
+.cap-rejected { position: relative; flex: none; width: 48px; height: 48px; padding: 0; border: 2px solid var(--red); border-radius: var(--r-xs); background: var(--cap-fill); overflow: hidden; }
 .cap-rejected img { width: 100%; height: 100%; object-fit: cover; }
 
 /* 5. Bottom bar */
@@ -97,7 +97,7 @@ button.cap-thumb:active { transform: scale(.94); }
 .cap-shutter:focus-visible { outline-offset: 10px; }
 .cap .cap-skip { justify-self: end; min-height: 48px; padding: 0 var(--s-3); font-size: 15px; }
 .cap-actions { display: flex; gap: var(--s-3); }
-.cap-actions .btn { flex: 1 1 0; min-width: 0; min-height: 56px; border-radius: 28px; font-size: 16px; padding: 0 var(--s-3); }
+.cap-actions .btn { flex: 1 1 0; min-width: 0; min-height: 56px; border-radius: var(--r-panel); font-size: 16px; padding: 0 var(--s-3); }
 .cap-file { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
 
 /* Finish */
@@ -106,7 +106,7 @@ button.cap-thumb:active { transform: scale(.94); }
 .cap-finish-mark { width: 64px; height: 64px; display: grid; place-items: center; border-radius: 50%; background: var(--green); color: var(--on-dark); }
 .cap-finish h2 { font-size: 26px; line-height: 1.15; color: var(--on-dark); }
 .cap-finish p { max-width: 38ch; font-size: 15px; line-height: 1.45; color: var(--on-dark-2); }
-.cap-finish .btn { min-width: 200px; min-height: 56px; margin-top: var(--s-2); border-radius: 28px; font-size: 17px; }
+.cap-finish .btn { min-width: 200px; min-height: 56px; margin-top: var(--s-2); border-radius: var(--r-panel); font-size: 17px; }
 
 /* Mini plan: flat, top-down. The image is fitted inside its box so the markers sit on it exactly. */
 .mini { width: 100%; height: 100%; display: grid; place-items: center; container-type: size; pointer-events: none; }

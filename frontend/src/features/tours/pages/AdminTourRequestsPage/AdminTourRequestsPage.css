@@ -64,7 +64,7 @@
 .q-delivered[open] summary svg { transform: rotate(90deg); }
 
 .q-clear { display: flex; align-items: center; gap: var(--s-4); padding: var(--s-5); border-radius: var(--r-card); background: var(--well); border: 1px solid var(--edge); }
-.q-clear-icon { display: grid; place-items: center; flex: none; width: 44px; height: 44px; border-radius: 14px; background: var(--green-soft); color: var(--green-ink); }
+.q-clear-icon { display: grid; place-items: center; flex: none; width: 44px; height: 44px; border-radius: var(--r-control); background: var(--green-soft); color: var(--green-ink); }
 .q-clear h2 { font-size: 17px; }
 .q-clear p { margin-top: 2px; font-size: 14px; color: var(--ink-2); }
 .q-foot { font-size: 13px; color: var(--ink-2); }

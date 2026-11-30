@@ -29,7 +29,7 @@
 .ave-tab[aria-selected='true'] { color: var(--ink); border-bottom-color: var(--ink); }
 .ave-pane { display: grid; gap: var(--s-4); align-content: start; }
 .ave-tools { display: flex; gap: 6px; }
-.ave-tool { width: 48px; height: 44px; display: grid; place-items: center; padding: 0; border: 0; border-radius: 12px; background: none; color: var(--ink); transition: background-color var(--t-fast) var(--ease); }
+.ave-tool { width: 48px; height: 44px; display: grid; place-items: center; padding: 0; border: 0; border-radius: var(--r-sm); background: none; color: var(--ink); transition: background-color var(--t-fast) var(--ease); }
 .ave-tool:hover:not(:disabled) { background: var(--fill); }
 .ave-tool[aria-pressed='true'] { background: var(--fill-hover); }
 .ave-slider { display: grid; gap: 8px; font-size: 14px; font-weight: 500; }
@@ -38,7 +38,7 @@
 .ave-slider input { width: 100%; accent-color: var(--ink); }
 .ave-hint { font-size: 13px; color: var(--ink-2); }
 .ave-filters { grid-template-columns: repeat(3, 1fr); gap: var(--s-3) var(--s-2); }
-.ave-look { display: grid; justify-items: center; gap: 6px; padding: 8px 4px; border: 0; border-radius: 14px; background: none; color: var(--ink-2); font-size: 12px; font-weight: 500; }
+.ave-look { display: grid; justify-items: center; gap: 6px; padding: 8px 4px; border: 0; border-radius: var(--r-control); background: none; color: var(--ink-2); font-size: 12px; font-weight: 500; }
 .ave-look:hover:not(:disabled) { background: var(--fill); }
 .ave-look[aria-pressed='true'] { color: var(--ink); background: var(--fill-hover); }
 .ave-look[aria-pressed='true'] .avatar { box-shadow: 0 0 0 2px var(--solid), 0 0 0 4px var(--ink); }

@@ -42,11 +42,28 @@ function appear(selector: string, ms: number, old: Element | null = null): Promi
 }
 
 /**
+ * The card's glass, standing in for it on screen while the old page is captured. The card is bare then (its glass is
+ * drawn on the transition layer instead), and the browser shows that frame: without this the card blinked to its bare
+ * contents for one frame at the start of every card transition. Its own name keeps it out of the card's snapshot, and
+ * the CSS hides it on the transition layer.
+ */
+function standIn(card: HTMLElement) {
+ const look = getComputedStyle(card)
+ const box = card.getBoundingClientRect()
+ const glass = document.createElement('span')
+ glass.className = 'vt-standin'
+ glass.setAttribute('aria-hidden', 'true')
+ Object.assign(glass.style, { left: `${box.left}px`, top: `${box.top}px`, width: `${box.width}px`, height: `${box.height}px`, borderRadius: look.borderRadius })
+ card.prepend(glass)
+}
+
+/**
  * Gives an element its own name and card back. Its card returns at once: a card that eases its background in (the
  * space cards do) would otherwise show bare for a moment after the transition, which reads as a flash.
  */
 function release(element: HTMLElement) {
  element.style.viewTransitionName = ''
+ element.querySelector(':scope > .vt-standin')?.remove()
  if (!element.classList.contains('vt-shell')) return
  element.style.transition = 'none'
  element.classList.remove('vt-shell')
@@ -66,11 +83,13 @@ export function pageTransition(update: () => void, { kind = 'page', waitFor, mor
  if (!doc.startViewTransition || running || window.matchMedia('(prefers-reduced-motion: reduce)').matches) { update(); return }
  const root = document.documentElement
  const named: HTMLElement[] = []
- const name = (element: Element | null) => {
+ const name = (element: Element | null, onScreen = false) => {
   if (!(element instanceof HTMLElement)) return
   element.style.viewTransitionName = MORPH
   // shell: both sides are the same glass card. The card is then drawn once, on the transition layer, and only resizes;
-  // the snapshots carry just the contents, which cross-fade inside it.
+  // the snapshots carry just the contents, which cross-fade inside it. The old card is still on screen while it is
+  // captured, so its glass stands in for it there.
+  if (morph?.shell && onScreen) standIn(element)
   if (morph?.shell) element.classList.add('vt-shell')
   named.push(element)
  }
@@ -81,7 +100,7 @@ export function pageTransition(update: () => void, { kind = 'page', waitFor, mor
  // while looking for the new one's elements.
  const oldPage = kind === 'swap' ? null : document.querySelector('.route-content, .login-page')
  // The old page fades out while the card moves (the page's own cross-fade, see ::view-transition-group(root)): nothing waits.
- name(from)
+ name(from, true)
  const transition = doc.startViewTransition(async () => {
   // The old page is captured by now. The old element's name comes off before the new one gets it (one element per name),
   // and the kind is set only now, so the CSS that brings the new page in does not touch the old one before it is captured.

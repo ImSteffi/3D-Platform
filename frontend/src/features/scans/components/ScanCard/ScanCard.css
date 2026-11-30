@@ -23,7 +23,7 @@
 .tour-switch { display: flex; align-items: center; gap: var(--s-3); min-height: 44px; padding: 4px 6px; margin: 0 -6px; width: calc(100% + 12px); border: 0; border-radius: var(--r-control); background: transparent; text-align: left; color: var(--ink); transition: background-color var(--t-fast) var(--ease); }
 .tour-switch:hover:not(:disabled) { background: var(--fill); }
 .tour-switch:active:not(:disabled) { background: var(--fill-hover); }
-.tour-switch-track { flex: none; width: 40px; height: 24px; padding: 2px; border-radius: 12px; background: rgba(23, 25, 27, .28); transition: background-color var(--t-fast) var(--ease); }
+.tour-switch-track { flex: none; width: 40px; height: 24px; padding: 2px; border-radius: var(--r-pill); background: rgba(23, 25, 27, .28); transition: background-color var(--t-fast) var(--ease); }
 .tour-switch-track > span { display: block; width: 20px; height: 20px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(23, 25, 27, .3); transition: transform var(--t-fast) var(--ease); }
 .tour-switch[aria-checked='true'] .tour-switch-track { background: var(--ink); }
 .tour-switch[aria-checked='true'] .tour-switch-track > span { transform: translateX(16px); }

@@ -41,10 +41,15 @@
  --green-soft: rgba(35, 133, 90, .13);
  --green-ink: #17633f;
 
- /* Shape */
+ /* Shape. Corners are concentric: a rounded box close inside another (less than about half the outer radius away)
+    takes the outer radius minus the gap, its border included: calc(var(--r-panel) - 1px - var(--s-2)), not a number
+    worked out by hand, so the corners stay parallel when a padding changes. Anything as round as its height is a
+    pill (--r-pill), and a pill inside a pill is concentric by itself. Further in, a box takes its own size from the scale. */
  --r-panel: 28px;
  --r-card: 20px;
  --r-control: 14px;
+ --r-sm: 12px;
+ --r-xs: 10px;
  --r-pill: 999px;
  /* A 28px blur, not more: a wider one on the large panels is slow to paint (it held up opening a space by ~100ms). */
  --shadow: 0 14px 28px -16px rgba(40, 30, 15, .36), 0 2px 6px rgba(40, 30, 15, .06);

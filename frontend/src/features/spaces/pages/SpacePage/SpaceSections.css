@@ -46,7 +46,7 @@
 .todo-step--you .todo-step-label { font-weight: 500; }
 .todo-step--us .todo-step-label { font-weight: 400; }
 .todo-step.is-now .todo-step-label { font-weight: 500; }
-.todo-step-who { height: 18px; padding: 0 7px; border-radius: 9px; font-size: 11px; font-weight: 500; line-height: 18px; background: var(--fill); color: var(--ink-2); }
+.todo-step-who { height: 18px; padding: 0 7px; border-radius: var(--r-pill); font-size: 11px; font-weight: 500; line-height: 18px; background: var(--fill); color: var(--ink-2); }
 .todo-step--later .todo-step-who { color: var(--ink-3); background: rgba(23, 25, 27, .05); }
 .todo-step--you.todo-step.is-now .todo-step-who { background: var(--amber-soft); color: var(--amber-ink); }
 .todo-step--us .todo-step-who { background: none; box-shadow: inset 0 0 0 1px var(--hair-strong); }
@@ -61,7 +61,7 @@
 .area-name .num { font-size: 13px; font-weight: 500; color: var(--ink); }
 .area-actions { display: flex; flex-wrap: wrap; gap: var(--s-2); }
 .area-body { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: var(--s-5); align-items: start; margin-top: var(--s-5); }
-.area-plan { display: grid; place-items: center; min-height: 220px; padding: 10px; border-radius: var(--r-card); background: var(--well); border: 1px solid var(--edge); }
+.area-plan { display: grid; place-items: center; min-height: 220px; --plan-pad: 10px; padding: var(--plan-pad); border-radius: var(--r-card); background: var(--well); border: 1px solid var(--edge); }
 .area-plan-note { justify-self: start; margin: 2px 4px 10px; font-size: 14px; color: var(--ink-2); }
 .area-photos-lead { margin: 0 0 10px; font-size: 14px; color: var(--ink-2); }
 .area-body--tour { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -77,22 +77,22 @@
 .area-plan .plan-view { width: min(100%, calc(62svh * var(--plan-ratio, 1.4))); }
 .area-mark { min-height: 32px; padding: 0 14px; font-size: 13px; }
 .area-plan .plan-view--failed { width: 100%; border: 0; background: transparent; }
-.area-plan-empty { align-self: stretch; justify-self: stretch; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--s-3); padding: var(--s-6) var(--s-5); border: 1.5px dashed var(--hair-strong); border-radius: 14px; text-align: center; transition: background-color var(--t-fast) var(--ease), border-color var(--t-fast) var(--ease); }
+.area-plan-empty { align-self: stretch; justify-self: stretch; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--s-3); padding: var(--s-6) var(--s-5); border: 1.5px dashed var(--hair-strong); border-radius: calc(var(--r-card) - 1px - var(--plan-pad)); text-align: center; transition: background-color var(--t-fast) var(--ease), border-color var(--t-fast) var(--ease); }
 .area-plan-empty.is-over { border-color: var(--amber); border-style: solid; background: var(--amber-soft); }
 .area-plan-empty p { max-width: 42ch; font-size: 14px; color: var(--ink-2); }
 .area-plan-empty .area-actions { justify-content: center; margin-top: var(--s-1); }
 .area-plan .area-paste-note { justify-self: center; margin: 0 4px 8px; font-size: 13px; color: var(--danger); }
-.area-plan-icon { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 14px; background: var(--control); color: var(--ink); }
+.area-plan-icon { display: grid; place-items: center; width: 44px; height: 44px; border-radius: var(--r-control); background: var(--control); color: var(--ink); }
 .area-photos { min-width: 0; }
 .area-photos h3 { font-size: 15px; }
-.area-quiet { margin-top: var(--s-2); padding: var(--s-4); border-radius: 14px; background: var(--fill); font-size: 14px; color: var(--ink-2); }
+.area-quiet { margin-top: var(--s-2); padding: var(--s-4); border-radius: var(--r-control); background: var(--fill); font-size: 14px; color: var(--ink-2); }
 .area-plan .area-quiet { margin: 0; background: none; }
 
 /* Numbered frames */
 .frames { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: var(--s-3) 10px; margin-top: var(--s-3); }
 .frame-cell { min-width: 0; scroll-margin: var(--s-6); }
 .frame-box { position: relative; }
-.frame { position: relative; display: block; width: 100%; aspect-ratio: 4 / 3; padding: 0; overflow: hidden; border: 1px dashed var(--hair-strong); border-radius: 12px; background: rgba(23, 25, 27, .05); color: var(--ink-2); transition: transform var(--t-fast) var(--ease), box-shadow var(--t-fast) var(--ease), background-color var(--t-fast) var(--ease), border-color var(--t-fast) var(--ease); }
+.frame { position: relative; display: block; width: 100%; aspect-ratio: 4 / 3; padding: 0; overflow: hidden; border: 1px dashed var(--hair-strong); border-radius: var(--r-sm); background: rgba(23, 25, 27, .05); color: var(--ink-2); transition: transform var(--t-fast) var(--ease), box-shadow var(--t-fast) var(--ease), background-color var(--t-fast) var(--ease), border-color var(--t-fast) var(--ease); }
 .frame img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 .frame-num { position: absolute; left: 8px; bottom: 6px; z-index: 1; font-family: var(--mono); font-size: 12px; font-weight: 500; font-variant-numeric: tabular-nums; }
 .frame-wait { position: absolute; inset: 0; display: grid; place-items: center; }
@@ -155,7 +155,7 @@
  .panel.area { padding: var(--s-4); }
  /* Plan above its photos. */
  .area-body { grid-template-columns: minmax(0, 1fr); gap: var(--s-4); }
- .area-plan { min-height: 0; padding: 6px; }
+ .area-plan { min-height: 0; --plan-pad: 6px; }
  .area-actions .btn { flex: 1 1 auto; }
  .frames { grid-template-columns: repeat(auto-fill, minmax(88px, 1fr)); }
 }
@@ -173,12 +173,12 @@
 .area-send { display: flex; justify-content: flex-end; margin-top: 16px; }
 
 /* A floor's own photos, added straight away (FloorGallery) */
-.floor-gallery { border-radius: 14px; transition: background-color var(--t-fast) var(--ease), outline-color var(--t-fast) var(--ease); outline: 1.5px dashed transparent; outline-offset: 6px; }
+.floor-gallery { border-radius: var(--r-control); transition: background-color var(--t-fast) var(--ease), outline-color var(--t-fast) var(--ease); outline: 1.5px dashed transparent; outline-offset: 6px; }
 .floor-gallery.is-over { outline-color: var(--amber); background: var(--amber-soft); }
 .floor-gallery + .floor-gallery, .frames + .floor-gallery { margin-top: var(--s-5); }
 .floor-gallery .frames { margin-top: var(--s-3); }
 .floor-gallery-hint { display: flex; align-items: center; gap: 8px; margin-top: 8px; font-size: 14px; color: var(--ink-2); }
-.floor-gallery-empty { margin-top: var(--s-3); padding: var(--s-5); border: 1.5px dashed var(--hair-strong); border-radius: 14px; font-size: 14px; color: var(--ink-2); text-align: center; }
+.floor-gallery-empty { margin-top: var(--s-3); padding: var(--s-5); border: 1.5px dashed var(--hair-strong); border-radius: var(--r-control); font-size: 14px; color: var(--ink-2); text-align: center; }
 .frame-more { display: grid; place-content: center; gap: 2px; width: 100%; border: 1px solid var(--edge); background: var(--well); color: var(--ink-2); font: inherit; font-size: 13px; cursor: pointer; text-align: center; }
 .frame-more strong { font-size: 18px; color: var(--ink); }
 .frame-more:hover { background: var(--hair); }
@@ -220,7 +220,7 @@
 .analytics-bar-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .analytics-bar-value { font-weight: 600; font-variant-numeric: tabular-nums; }
 .analytics-bar-value small { margin-left: 8px; font-size: 12px; font-weight: 400; color: var(--ink-3); }
-.analytics-bar { grid-column: 1 / -1; height: 6px; border-radius: 3px; background: rgb(23 25 27 / .06); overflow: hidden; }
+.analytics-bar { grid-column: 1 / -1; height: 6px; border-radius: var(--r-pill); background: rgb(23 25 27 / .06); overflow: hidden; }
 .analytics-bar span { display: block; height: 100%; border-radius: 3px; background: linear-gradient(90deg, #b99a5f, var(--an-accent)); }
 .analytics-columns { display: flex; align-items: stretch; gap: 3px; height: 120px; }
 .analytics-column { flex: 1; display: flex; flex-direction: column; justify-content: flex-end; min-width: 0; }
@@ -239,7 +239,7 @@
 .analytics-kpi-hint { font-size: 12px; color: var(--ink-3); }
 .analytics-kpi dd { margin: 0; }
 .analytics-spark { display: block; width: 100%; height: 30px; color: var(--an-accent); }
-.analytics-delta { display: inline-flex; align-items: center; gap: 3px; padding: 3px 7px; border-radius: 999px; background: var(--fill); color: var(--ink-2); font-size: 12px; font-weight: 600; line-height: 1; }
+.analytics-delta { display: inline-flex; align-items: center; gap: 3px; padding: 3px 7px; border-radius: var(--r-pill); background: var(--fill); color: var(--ink-2); font-size: 12px; font-weight: 600; line-height: 1; }
 .analytics-delta.is-up { background: var(--green-soft); color: var(--green-ink); }
 .analytics-delta.is-down { background: var(--red-soft); color: var(--red-ink); }
 
@@ -250,8 +250,8 @@
  .analytics-kpi-hint { display: none; }
 }
 .tour-share { display: flex; align-items: center; justify-content: flex-end; gap: var(--s-3); }
-.tour-share-group { display: inline-flex; padding: 3px; border-radius: 999px; background: rgb(0 0 0 / .05); }
-.tour-share-btn { display: inline-flex; align-items: center; gap: 6px; min-width: 92px; justify-content: center; padding: 7px 14px; border: 0; border-radius: 999px;
+.tour-share-group { display: inline-flex; padding: 3px; border-radius: var(--r-pill); background: rgb(0 0 0 / .05); }
+.tour-share-btn { display: inline-flex; align-items: center; gap: 6px; min-width: 92px; justify-content: center; padding: 7px 14px; border: 0; border-radius: var(--r-pill);
  background: transparent; color: var(--ink, #111); font-family: inherit; font-size: 13px; font-weight: 600; line-height: 1; letter-spacing: .02em; cursor: pointer; transition: background .15s ease, color .15s ease; }
 .tour-share-btn:hover { background: #fff; box-shadow: 0 1px 3px rgb(0 0 0 / .08); }
 .tour-share-btn:focus-visible { outline: 2px solid #111; outline-offset: 1px; }
@@ -259,7 +259,7 @@
 
 /* Undo / redo of plan changes, in the plan box's bottom-left corner. */
 .area-plan { position: relative; }
-.area-plan-history { position: absolute; left: 20px; bottom: 20px; z-index: 2; display: inline-flex; gap: 2px; padding: 3px; border-radius: 12px;
+.area-plan-history { position: absolute; left: 20px; bottom: 20px; z-index: 2; display: inline-flex; gap: 2px; padding: 3px; border-radius: var(--r-sm);
  background: rgb(255 255 255 / .92); box-shadow: 0 2px 10px rgb(0 0 0 / .12); backdrop-filter: blur(8px); }
 .area-plan-step { display: grid; place-items: center; width: 34px; height: 34px; padding: 0; border: 0; border-radius: 9px; background: transparent; color: #111; cursor: pointer; }
 .area-plan-step:hover:not(:disabled) { background: rgb(0 0 0 / .06); }
@@ -279,7 +279,7 @@
 .photo-viewer-count { font-family: var(--mono); font-size: 14px; letter-spacing: -.02em; font-variant-numeric: tabular-nums; color: rgb(246 245 242 / .72); }
 .photo-viewer-actions { display: flex; align-items: center; gap: 8px; }
 .photo-viewer-stage { flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; overflow: hidden; padding: 0 max(72px, env(safe-area-inset-right)) max(72px, env(safe-area-inset-bottom)); }
-.photo-viewer-stage img { max-width: 100%; max-height: 100%; object-fit: contain; border-radius: 12px; user-select: none; transform-origin: 0 0; }
+.photo-viewer-stage img { max-width: 100%; max-height: 100%; object-fit: contain; border-radius: var(--r-sm); user-select: none; transform-origin: 0 0; }
 .photo-viewer-step { position: absolute; top: 50%; translate: 0 -50%; }
 .photo-viewer-prev { left: max(16px, env(safe-area-inset-left)); }
 .photo-viewer-prev svg { transform: scaleX(-1); }
@@ -292,14 +292,14 @@
 
 /* Renaming a floor in its header. */
 .area-rename { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
-.area-rename input { min-width: 0; width: min(320px, 60vw); padding: 8px 12px; border: 1px solid rgb(0 0 0 / .18); border-radius: 10px;
+.area-rename input { min-width: 0; width: min(320px, 60vw); padding: 8px 12px; border: 1px solid rgb(0 0 0 / .18); border-radius: var(--r-xs);
  background: #fff; font: inherit; font-size: 18px; font-weight: 600; }
 .area-rename input:focus-visible { outline: 2px solid #111; outline-offset: 1px; }
 /* Customer: the floor's finished 3D tour in the black box, with Share under it. */
 .area-body--tour > .area-tour3d { align-self: stretch; }
 .area-tour3d { display: flex; flex-direction: column; gap: var(--s-3); min-width: 0; }
 .area-tour3d-stage { display: flex; height: 340px; padding: 10px; border-radius: var(--r-card); background: #111; }
-.area-tour3d-stage iframe { flex: 1; width: 100%; min-height: 0; border: 0; border-radius: 12px; background: #111; }
+.area-tour3d-stage iframe { flex: 1; width: 100%; min-height: 0; border: 0; border-radius: var(--r-sm); background: #111; }
 .area-tour3d-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
 @media (max-width: 640px) { .area-tour3d-stage { height: 260px; } }
 
@@ -310,11 +310,11 @@
 .area-actions .area-rename-btn, .area-menu-toggle { width: 40px; padding: 0; justify-content: center; }
 /* The floor's other actions: a small list under the "more" button. */
 .area-menu { position: relative; }
-.area-menu-list { position: absolute; right: 0; top: calc(100% + 6px); z-index: 20; display: grid; min-width: 230px; padding: 6px; border-radius: 14px; background: #fff;
+.area-menu-list { position: absolute; right: 0; top: calc(100% + 6px); z-index: 20; display: grid; min-width: 230px; padding: 6px; border-radius: var(--r-control); background: #fff;
  box-shadow: 0 12px 32px -8px rgb(23 25 27 / .28), inset 0 0 0 1px var(--hair); }
 .area-menu-list[hidden] { display: none; }
 .area-menu--up .area-menu-list { top: auto; right: auto; bottom: calc(100% + 6px); left: 0; }
-.area-menu-list .btn { justify-content: flex-start; width: 100%; border-radius: 10px; }
+.area-menu-list .btn { justify-content: flex-start; width: 100%; border-radius: var(--r-xs); }
 .area-menu-list .area-menu-danger:hover:not(:disabled) { color: var(--red); }
 /* Team: the floor's 3D sits next to its plan, in the same card. */
 .area-tour3d--team .panel3d-card { flex: 1; border: 0; border-radius: var(--r-card); background: none; }
