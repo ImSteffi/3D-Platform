@@ -1,7 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
 import { Button, ConfirmDialog, Icon, Spinner } from '../../../../shared/ui'
-import { floorPhotoDownloadUrl, floorPhotosZipUrl, floorPhotoUrl, onGalleryLink, type TourArea, type TourDetail } from '../../../tours/api/tourRequests'
+import { floorPhotoDownloadUrl, floorPhotosZipUrl, floorPhotoUrl, onGalleryLink, videoPickerAccept, type TourArea, type TourDetail } from '../../../tours/api/tourRequests'
 import FileButton from './FileButton'
+import FloorVideos from './FloorVideos'
+import { useVideoUploads } from './useVideoUploads'
 import FloorCamera from './FloorCamera'
 import FloorPhotoViewer from './FloorPhotoViewer'
 
@@ -35,10 +37,16 @@ type Props = {
  onDeleteAll?: () => Promise<boolean>
  /** Team only: photos added after the spatial context was made. Shown first, outlined. */
  fresh?: number[]
+ /** The space after a video finished uploading. Omit to leave videos out of this gallery. */
+ onVideoUploaded?: (tour: TourDetail) => void
+ onDeleteVideo?: (videoId: number) => void
 }
 
 /** A floor's own photos: added straight away, with or without a plan. Shown on the right of the floor card. */
-export default function FloorGallery({ tour, area, busy, uploading, editable, title, hint, onAdd, onDelete: deletePhoto, onDeleteAll, fresh }: Props) {
+export default function FloorGallery({ tour, area, busy, uploading, editable, title, hint, onAdd, onDelete: deletePhoto, onDeleteAll, fresh, onVideoUploaded, onDeleteVideo }: Props) {
+ // Videos go up as they are, beside the photos, one at a time.
+ const videos = useVideoUploads(tour.id, area.id, updated => onVideoUploaded?.(updated))
+ const withVideos = !!onVideoUploaded
  // A deleted photo leaves at once (under 400 ms, not after the server answers); it comes back if the delete fails.
  const [leaving, setLeaving] = useState<number[]>([])
  function onDelete(photoId: number) {
@@ -109,6 +117,8 @@ export default function FloorGallery({ tour, area, busy, uploading, editable, ti
      title={full ? `A floor can have at most ${MAX_PHOTOS} photos.` : uploading ? 'Wait for the photos being sent to finish.' : 'Take many photos in a row with the camera.'}
      onClick={() => setCamera(true)}>Take photos</Button>}
     <FileButton multiple icon="upload" disabled={busy || full} title={full ? `A floor can have at most ${MAX_PHOTOS} photos.` : undefined} onFiles={onAdd}>Add photos</FileButton>
+    {withVideos && <FileButton multiple icon="play" accept={videoPickerAccept} disabled={busy}
+     title="The original file is kept as it is, in full quality." onFiles={videos.add}>Add video</FileButton>}
    </div>}
   </div>
   {hint && <p className="floor-gallery-hint">{hint}</p>}
@@ -149,6 +159,8 @@ export default function FloorGallery({ tour, area, busy, uploading, editable, ti
    {canDownload && <Button variant="quiet" icon="download" href={floorPhotosZipUrl(tour.id, area.id)} download>Download all</Button>}
    {canDeleteAll && <Button variant="quiet" icon="trash" className="floor-gallery-delete-all" disabled={busy || !!uploading} onClick={() => setConfirmDeleteAll(true)}>Delete all</Button>}
   </div>}
+  {withVideos && <FloorVideos tour={tour} area={area} editable={editable} busy={busy} uploads={videos.items} error={videos.error}
+   onCancel={videos.cancel} onClearError={videos.clearError} onDelete={videoId => onDeleteVideo?.(videoId)} />}
   {confirmDeleteAll && <ConfirmDialog title={`Delete all ${photos.length} photos?`} confirmLabel="Delete all photos" busy={deletingAll}
    onConfirm={() => { void deleteAll() }} onCancel={() => setConfirmDeleteAll(false)}>
    <p>This deletes every photo of <strong>{title === 'Photos' ? area.name : title}</strong> for good. You cannot undo this.</p>

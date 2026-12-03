@@ -79,6 +79,16 @@ public class TourRequestService {
     // Set by Spring; absent in unit tests, where no floor has a 3DGS.
     private org.springframework.jdbc.core.JdbcTemplate db;
 
+    // Set by Spring; absent in unit tests, where floors have no videos.
+    private FloorVideoRepository floorVideos;
+
+    @org.springframework.beans.factory.annotation.Autowired
+    void setFloorVideos(FloorVideoRepository floorVideos) { this.floorVideos = floorVideos; }
+
+    private List<FloorVideo> videosOf(Long areaId) {
+        return floorVideos == null ? List.of() : floorVideos.findByArea_IdOrderByIdAsc(areaId);
+    }
+
     @org.springframework.beans.factory.annotation.Autowired
     void setDb(org.springframework.jdbc.core.JdbcTemplate db) { this.db = db; }
 
@@ -133,7 +143,10 @@ public class TourRequestService {
     public void delete(Long id, Authentication authentication) {
         var tour = owned(id, user(authentication), DRAFT);
         var entries = areas.findByTourRequest_IdOrderByIdAsc(id);
-        var keys = entries.stream().map(TourArea::getPlanObjectKey).toList();
+        var keys = new java.util.ArrayList<String>(entries.stream().map(TourArea::getPlanObjectKey).toList());
+        var videos = entries.stream().flatMap(area -> videosOf(area.getId()).stream()).toList();
+        videos.forEach(video -> { abortUpload(video); keys.add(video.getObjectKey()); });
+        if (!videos.isEmpty()) { floorVideos.deleteAll(videos); floorVideos.flush(); }
         // Remove the loaded areas first: Hibernate refuses to flush managed rows that
         // still point at a deleted request, even though the database would cascade.
         areas.deleteAll(entries);
@@ -195,6 +208,9 @@ public class TourRequestService {
         loose.forEach(photo -> keys.add(photo.getObjectKey()));
         floorPhotos.deleteAll(loose);
         floorPhotos.flush();
+        var videos = videosOf(area.getId());
+        videos.forEach(video -> { abortUpload(video); keys.add(video.getObjectKey()); });
+        if (!videos.isEmpty()) { floorVideos.deleteAll(videos); floorVideos.flush(); }
         // As in delete(): remove loaded children first so Hibernate can flush.
         points.deleteAll(entries);
         points.flush();
@@ -1008,6 +1024,48 @@ public class TourRequestService {
         return key;
     }
 
+    /** A video still coming in holds its parts in storage until the upload is aborted. */
+    void abortUpload(FloorVideo video) {
+        if (video.isComplete()) return;
+        try {
+            r2.abortMultipartUpload(b -> b.bucket(bucket).key(video.getObjectKey()).uploadId(video.getUploadId()));
+        } catch (SdkException ignored) {
+        }
+    }
+
+    // ---- For FloorVideoService: the same access rules as floor photos ----
+
+    /** A floor that may take a new video: as for adding a floor photo. */
+    TourArea areaForUpload(Long id, Long areaId, Authentication authentication) {
+        var user = user(authentication);
+        var tour = user.isPlatformAdmin() ? found(id) : owned(id, user);
+        requireNotDelivered(tour);
+        return area(tour, areaId);
+    }
+
+    /** The space, if this person (or link) may see it. */
+    TourRequest readable(Long id, Authentication authentication) {
+        return accessible(id, user(authentication));
+    }
+
+    /** The space, if this person (or link) may change it now. */
+    TourRequest changeable(Long id, Authentication authentication) {
+        var tour = accessible(id, user(authentication));
+        requireNotDelivered(tour);
+        return tour;
+    }
+
+    /** The space as this person sees it. A customer's new video counts as their material arriving, like a photo. */
+    Detail detailFor(TourRequest tour, Authentication authentication, boolean added) {
+        var user = user(authentication);
+        if (added && !user.isPlatformAdmin()) arrived(tour);
+        return detail(tour, user);
+    }
+
+    static String folderOf(TourArea area) { return folder(area); }
+
+    static boolean isViaLink(Authentication authentication) { return viaLink(authentication); }
+
     // A leftover object only costs storage, so a failed cleanup must not fail the request.
     private void discard(String key) {
         if (key == null) return;
@@ -1072,7 +1130,11 @@ public class TourRequestService {
                         spatialReady(area),
                         planHistory != null && planHistory.previous(area.getId(), area.getPlanObjectKey()) != null,
                         planHistory != null && planHistory.next(area.getId(), area.getPlanObjectKey()) != null,
-                        tours3d.get(area.getId())))
+                        tours3d.get(area.getId()),
+                        videosOf(area.getId()).stream().filter(FloorVideo::isComplete)
+                                .map(video -> new VideoResponse(video.getId(), video.getFileName(), video.getContentType(),
+                                        video.getSizeBytes(), video.isViaLink()))
+                                .toList()))
                 .toList();
         var scan = deliveredScan(tour);
         return new Detail(tour.getId(), tour.getName(), tour.getNotes(), effectiveStatus(tour).name(),
@@ -1123,7 +1185,12 @@ public class TourRequestService {
             // An earlier or a newer plan to switch to (undo / redo).
             boolean canUndoPlan, boolean canRedoPlan,
             // The floor's 3D tour in the tour viewer (a path on this site), once its 3DGS is ready; else null.
-            String tour3d) {}
+            String tour3d,
+            // Videos added to the floor, oldest first, kept exactly as uploaded.
+            List<VideoResponse> videos) {}
+    public record VideoResponse(Long id, String name, String type, long size,
+            // Came in through a gallery link: the link may delete it.
+            boolean viaLink) {}
     public record Detail(Long id, String name, String notes, String status, Instant createdAt,
             String ownerName, String ownerEmail, List<AreaResponse> areas,
             Long scanId, String scanName, Long projectId, int areasToPlan) {}

@@ -23,7 +23,8 @@ public class GalleryLink {
     @Column(name = "created_at", nullable = false)
     private Instant createdAt = Instant.now();
 
-    @Column(name = "expires_at", nullable = false)
+    // Null: the link has no end and works until it is turned off.
+    @Column(name = "expires_at")
     private Instant expiresAt;
 
     protected GalleryLink() {
@@ -41,8 +42,11 @@ public class GalleryLink {
         this.createdAt = Instant.now();
     }
 
+    /** Changes how long the same link works (null: no end). The link itself stays as it is. */
+    void setExpiresAt(Instant expiresAt) { this.expiresAt = expiresAt; }
+
     public TourRequest getTourRequest() { return tourRequest; }
     public String getToken() { return token; }
     public Instant getExpiresAt() { return expiresAt; }
-    boolean isExpired() { return !Instant.now().isBefore(expiresAt); }
+    boolean isExpired() { return expiresAt != null && !Instant.now().isBefore(expiresAt); }
 }

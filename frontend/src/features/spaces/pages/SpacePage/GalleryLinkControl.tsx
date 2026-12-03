@@ -1,13 +1,27 @@
 import { useEffect, useState } from 'react'
-import { Button, InlineError } from '../../../../shared/ui'
-import { createGalleryLink, getGalleryLink, revokeGalleryLink, type GalleryLink } from '../../../tours/api/tourRequests'
+import { Button, InlineError, Segmented } from '../../../../shared/ui'
+import { createGalleryLink, getGalleryLink, revokeGalleryLink, setGalleryLinkLifetime, type GalleryLink } from '../../../tours/api/tourRequests'
 
 const fullUrl = (link: GalleryLink) => link.url ?? `${window.location.origin}${link.path}`
 const daysLeft = (iso: string) => Math.max(0, Math.ceil((new Date(iso).getTime() - Date.now()) / 86_400_000))
 
-/** The link sent to a customer: opening it signs them in to their account and opens this space. Valid 7 days. */
+/** How long the link works. 'forever': until it is turned off. */
+type Lifetime = '7' | '30' | 'forever'
+const lifetimes: { value: Lifetime; label: string }[] = [
+ { value: '7', label: '7 days' },
+ { value: '30', label: '30 days' },
+ { value: 'forever', label: 'No end' },
+]
+const days = (lifetime: Lifetime) => lifetime === 'forever' ? null : Number(lifetime)
+
+/**
+ * The link sent to a customer: opening it signs them in to their account and opens this space. It works for 7 or
+ * 30 days, or with no end until it is turned off. Changing that keeps the same link, so the customer's copy keeps working.
+ */
 export default function GalleryLinkControl({ spaceId }: { spaceId: number }) {
  const [link, setLink] = useState<GalleryLink | null | undefined>(undefined)
+ // For a new link: how long it will work. A working link shows its own.
+ const [choice, setChoice] = useState<Lifetime>('7')
  const [busy, setBusy] = useState(false)
  const [copied, setCopied] = useState(false)
  const [error, setError] = useState('')
@@ -32,16 +46,30 @@ export default function GalleryLinkControl({ spaceId }: { spaceId: number }) {
 
  if (link === undefined) return null
 
+ // A working link: "No end" is pressed when it has none; a dated link shows its days left instead.
+ const current: Lifetime | '' = link ? (link.expiresAt === null ? 'forever' : '') : choice
+ const left = link?.expiresAt ? daysLeft(link.expiresAt) : null
+
  return <div className="gallery-link">
+  {link && <input className="gallery-link-url" readOnly value={fullUrl(link)} onFocus={event => event.currentTarget.select()} aria-label="Gallery link" />}
+  <div className="gallery-link-lifetime">
+   <span className="gallery-link-expiry">{link ? 'Works for' : 'Link works for'}</span>
+   <Segmented<Lifetime | ''> aria-label="How long the link works" value={current}
+    options={lifetimes.map(option => ({ ...option, disabled: busy }))}
+    onChange={value => {
+     if (!value) return
+     if (!link) { setChoice(value); return }
+     void run(async () => { setLink(await setGalleryLinkLifetime(spaceId, days(value))) })
+    }} />
+   {link && <span className="gallery-link-expiry">{left === null ? 'until you turn it off' : `${left} ${left === 1 ? 'day' : 'days'} left`}</span>}
+  </div>
   {link ? <>
-   <input className="gallery-link-url" readOnly value={fullUrl(link)} onFocus={event => event.currentTarget.select()} aria-label="Gallery link" />
-   <span className="gallery-link-expiry">Expires in {daysLeft(link.expiresAt)} {daysLeft(link.expiresAt) === 1 ? 'day' : 'days'}</span>
    <Button variant="secondary" icon={copied ? 'check' : 'copy'} onClick={() => copy(link)}>{copied ? 'Copied' : 'Copy'}</Button>
-   <Button variant="quiet" loading={busy} onClick={() => run(async () => { setLink(await createGalleryLink(spaceId)) })}
-    title="Make a new link valid for 7 days. The old link stops working.">Renew</Button>
+   <Button variant="quiet" loading={busy} onClick={() => run(async () => { setLink(await createGalleryLink(spaceId, link.expiresAt === null ? null : 7)) })}
+    title="Make a new link. The old link stops working.">Renew</Button>
    <Button variant="quiet" disabled={busy} onClick={() => run(async () => { await revokeGalleryLink(spaceId); setLink(null) })}>Turn off</Button>
   </> : <Button variant="secondary" icon="link" loading={busy}
-   onClick={() => run(async () => { const made = await createGalleryLink(spaceId); setLink(made); await copy(made) })}>
+   onClick={() => run(async () => { const made = await createGalleryLink(spaceId, days(choice)); setLink(made); await copy(made) })}>
    Create gallery link
   </Button>}
   {error && <InlineError>{error}</InlineError>}

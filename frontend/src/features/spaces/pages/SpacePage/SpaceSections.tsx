@@ -7,8 +7,7 @@ import PlanSketcher from '../../../tours/components/PlanSketcher/PlanSketcher'
 import { forgetSketch, sketchKey } from '../../../tours/components/PlanSketcher/sketchStorage'
 import {
  addFloorPhoto, deleteFloorPhoto, deleteFloorPhotos, adminAddArea, adminRemoveArea, adminRemovePlan, adminStepPlan, adminUpdateArea, renameArea as customerRenameArea, adminUploadPlan, stepPlan as customerStepPlan, addArea as customerAddArea, deletePhoto, deleteTourRequest, kindLabels, photoUrl, removeArea as customerRemoveArea, removePlan as customerRemovePlan, uploadPhoto, uploadPlan as customerUploadPlan,
- type AreaKind, type TourArea,
-} from '../../../tours/api/tourRequests'
+ type AreaKind, type TourArea, deleteFloorVideo } from '../../../tours/api/tourRequests'
 import { prepareImages } from '../../../tours/api/prepareImage'
 import type { FloorUpload } from './FloorGallery'
 import AreaSection from './AreaSection'
@@ -257,7 +256,7 @@ export default function SpaceSections({ tour, version, busy, run, fail, apply, s
    onFiles={(files, entry) => addFiles(area, files, entry)} onDelete={entry => { setDeleteError(''); setPhotoToDelete(entry) }}
    onCamera={entry => setCamera(entry?.point.id ?? null)}
    onPlan={plan} onSketch={area => guarded(area, 'draw', () => setSketching(area))} onRemove={removePlan} onRename={(area, name) => run(() => rename(area.id, name))} onStepPlan={(area, forward) => guarded(area, 'replace', () => { void run(() => stepPlan(tour.id, area.id, forward), true) })} onRemovePlan={area => guarded(area, 'unplan', () => { void run(() => dropPlan(tour.id, area.id), true).then(done => { if (done) forgetSketch(sketchKey(area.id)) }) })} removable={!gallery && (draft || tour.areas.length > 1)}
-   floorPhotos={{ uploading: floorUploads[area.id] ?? null, onAdd: files => { void addFloorPhotos(area, files) }, onDelete: photoId => run(() => deleteFloorPhoto(tour.id, photoId)), onDeleteAll: () => run(() => deleteFloorPhotos(tour.id, area.id)) }} admin={admin ? { markTo: `/review/${tour.id}` } : undefined} stage={three.stage(area)} />)}
+   floorPhotos={{ uploading: floorUploads[area.id] ?? null, onAdd: files => { void addFloorPhotos(area, files) }, onDelete: photoId => run(() => deleteFloorPhoto(tour.id, photoId)), onDeleteAll: () => run(() => deleteFloorPhotos(tour.id, area.id)), onVideoUploaded: apply, onDeleteVideo: videoId => { void run(() => deleteFloorVideo(tour.id, videoId)) } }} admin={admin ? { markTo: `/review/${tour.id}` } : undefined} stage={three.stage(area)} />)}
   {plans && tour.areas.length === 0 && <Panel><p className="sections-none">{sectionsOnly ? 'This space has no floor plans.'
    : 'No floors yet. Click Add floor for each floor or building, then upload a photo of its floor plan or draw it by hand.'}</p></Panel>}
 

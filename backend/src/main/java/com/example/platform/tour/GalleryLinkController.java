@@ -25,21 +25,27 @@ import software.amazon.awssdk.core.exception.SdkException;
 public class GalleryLinkController {
     private final GalleryLinkService links;
     private final TourRequestService tours;
+    private final FloorVideoService videos;
     private final String publicOrigin;
 
-    public GalleryLinkController(GalleryLinkService links, TourRequestService tours,
+    public GalleryLinkController(GalleryLinkService links, TourRequestService tours, FloorVideoService videos,
             @Value("${app.public-origin:}") String publicOrigin) {
         this.links = links;
         this.tours = tours;
+        this.videos = videos;
         this.publicOrigin = publicOrigin.replaceAll("/+$", "");
     }
 
+    /** expiresAt is null for a link that works until it is turned off. */
     public record LinkResponse(String path, String url, String expiresAt) {}
+    /** How long a new link works: a number of days, or null for no end. */
+    public record CreateRequest(Integer days) {}
 
     private LinkResponse response(GalleryLinkService.Link link) {
         if (link == null) return null;
         var path = "/g/" + link.token();
-        return new LinkResponse(path, publicOrigin.isEmpty() ? null : publicOrigin + path, link.expiresAt().toString());
+        return new LinkResponse(path, publicOrigin.isEmpty() ? null : publicOrigin + path,
+                link.expiresAt() == null ? null : link.expiresAt().toString());
     }
 
     // ---- Admin (SecurityConfig limits /api/admin/** to administrators; the service checks again) ----
@@ -50,8 +56,20 @@ public class GalleryLinkController {
     }
 
     @PostMapping("/api/admin/tour-requests/{id}/gallery-link")
-    public ResponseEntity<LinkResponse> create(@PathVariable Long id, Authentication authentication) {
-        return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(response(links.create(id, authentication)));
+    public ResponseEntity<LinkResponse> create(@PathVariable Long id, @RequestBody(required = false) CreateRequest request,
+            Authentication authentication) {
+        // No body (an older page): the link works for 7 days, as before.
+        var lifetime = request == null ? GalleryLinkService.LIFETIME
+                : request.days() == null ? null : java.time.Duration.ofDays(request.days());
+        return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(response(links.create(id, lifetime, authentication)));
+    }
+
+    /** The same link, working for a different time from now: a number of days, or null for no end. */
+    @PatchMapping("/api/admin/tour-requests/{id}/gallery-link")
+    public ResponseEntity<LinkResponse> setLifetime(@PathVariable Long id, @RequestBody CreateRequest request,
+            Authentication authentication) {
+        var lifetime = request.days() == null ? null : java.time.Duration.ofDays(request.days());
+        return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(response(links.setLifetime(id, lifetime, authentication)));
     }
 
     @DeleteMapping("/api/admin/tour-requests/{id}/gallery-link")
@@ -170,6 +188,41 @@ public class GalleryLinkController {
     public TourRequestService.Detail deleteFloorPhoto(@PathVariable String token, @PathVariable Long photoId) {
         var s = scope(token);
         return visible(tours.deleteFloorPhoto(s.spaceId(), photoId, s.owner()));
+    }
+
+    // ---- Videos, kept exactly as uploaded (FloorVideoService) ----
+
+    @PostMapping("/api/gallery/{token}/areas/{areaId}/videos")
+    public FloorVideoService.Plan startVideo(@PathVariable String token, @PathVariable Long areaId,
+            @RequestBody FloorVideoService.Start request) {
+        var s = scope(token);
+        return videos.start(s.spaceId(), areaId, request, s.owner());
+    }
+
+    @PutMapping("/api/gallery/{token}/videos/{videoId}/parts/{number}")
+    public ResponseEntity<Void> videoPart(@PathVariable String token, @PathVariable Long videoId, @PathVariable int number,
+            HttpServletRequest request) throws IOException {
+        var s = scope(token);
+        videos.part(s.spaceId(), videoId, number, request.getInputStream(), request.getContentLengthLong(), s.owner());
+        return ResponseEntity.noContent().build();
+    }
+
+    @PostMapping("/api/gallery/{token}/videos/{videoId}/complete")
+    public TourRequestService.Detail completeVideo(@PathVariable String token, @PathVariable Long videoId) {
+        var s = scope(token);
+        return visible(videos.complete(s.spaceId(), videoId, s.owner()));
+    }
+
+    @DeleteMapping("/api/gallery/{token}/videos/{videoId}")
+    public TourRequestService.Detail deleteVideo(@PathVariable String token, @PathVariable Long videoId) {
+        var s = scope(token);
+        return visible(videos.delete(s.spaceId(), videoId, s.owner()));
+    }
+
+    @GetMapping("/api/gallery/{token}/videos/{videoId}")
+    public ResponseEntity<Void> video(@PathVariable String token, @PathVariable Long videoId) {
+        var s = scope(token);
+        return redirect(videos.url(s.spaceId(), videoId, false, s.owner()));
     }
 
     @PostMapping("/api/gallery/{token}/photos/submit")

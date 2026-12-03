@@ -346,3 +346,24 @@
 /* The view switch sits on the glass like the other buttons in the row. */
 .sections-view { background: rgba(255, 255, 255, .55); box-shadow: var(--shadow-chip); }
 .sections.is-analytics > section.area { display: none; }
+
+/* A floor's videos, under its photos: one row each, opened in the player. */
+.floor-videos { margin-top: var(--s-4); }
+.floor-videos-title { display: flex; align-items: center; gap: 8px; margin: 0 0 var(--s-2); font-size: 14px; font-weight: 600; color: var(--ink); }
+.floor-video-list { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.floor-video { display: flex; align-items: center; gap: 6px; }
+.floor-video-open { position: relative; flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 0 var(--s-3); overflow: hidden; border: 1px solid var(--hair, rgba(0,0,0,.08)); border-radius: var(--r-control); background: var(--surface, #fff); color: var(--ink); font: inherit; font-size: 14px; text-align: left; cursor: pointer; transition: background-color var(--t-fast) var(--ease), transform var(--t-fast) var(--ease); }
+button.floor-video-open:hover { background: var(--fill, rgba(0,0,0,.04)); }
+button.floor-video-open:active { transform: scale(.99); }
+.floor-video.is-uploading .floor-video-open { cursor: default; }
+.floor-video-icon { display: grid; place-items: center; flex: none; width: 26px; height: 26px; border-radius: 50%; background: var(--fill, rgba(0,0,0,.06)); color: var(--ink-2); }
+.floor-video-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.floor-video-size { flex: none; font-size: 12px; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+.floor-video-progress { position: absolute; left: 0; right: 0; bottom: 0; height: 3px; background: var(--amber); transform-origin: 0 50%; transition: transform 300ms linear; }
+.floor-video-action { display: grid; place-items: center; flex: none; width: 36px; height: 36px; padding: 0; border: 0; border-radius: 50%; background: transparent; color: var(--ink-2); cursor: pointer; transition: background-color var(--t-fast) var(--ease), color var(--t-fast) var(--ease); }
+.floor-video-action:hover:not(:disabled) { background: var(--fill, rgba(0,0,0,.06)); color: var(--ink); }
+.floor-video-delete:hover:not(:disabled) { color: var(--red); }
+.floor-videos .inline-error { margin-top: var(--s-2); }
+.floor-video-player { max-width: 100%; max-height: 100%; border-radius: var(--r-sm); background: #000; }
+.floor-video-unplayable { max-width: 420px; color: #fff; font-size: 15px; text-align: center; }
+@media (prefers-reduced-motion: reduce) { .floor-video-progress { transition: none; } }

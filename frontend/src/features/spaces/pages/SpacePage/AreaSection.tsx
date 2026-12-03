@@ -49,7 +49,9 @@ type Props = {
  /** The request's send button, shown under this floor's photos. */
  send?: ReactNode
  /** Photos added to this floor directly (no plan or spot needed). Omit to hide the floor gallery. */
- floorPhotos?: { uploading: FloorUpload | null; onAdd: (files: File[]) => void; onDelete: (photoId: number) => Promise<boolean> | void; onDeleteAll: () => Promise<boolean> }
+ floorPhotos?: { uploading: FloorUpload | null; onAdd: (files: File[]) => void; onDelete: (photoId: number) => Promise<boolean> | void; onDeleteAll: () => Promise<boolean>
+  /** Videos: the space after one finished uploading, and deleting one. */
+  onVideoUploaded: (tour: TourDetail) => void; onDeleteVideo: (videoId: number) => void }
  /** Team only: this floor's 3D (the 3DGS or its spatial context), shown next to the plan. */
  stage?: ReactNode
 }
@@ -252,14 +254,15 @@ export default function AreaSection({ tour, area, entries, version, busy, readOn
      {sharing && <SharePanel url={new URL(tour3d, window.location.origin).href} name={area.name} />}
     </div>
    </div>}
-   {(!admin || !!floorPhotos || shown.length > 0 || (area.photos?.length ?? 0) > 0) && <div className="area-photos">
+   {(!admin || !!floorPhotos || shown.length > 0 || (area.photos?.length ?? 0) > 0 || (area.videos?.length ?? 0) > 0) && <div className="area-photos">
     {!admin && !readOnly && !tourMade && !making && <p className="area-photos-lead">Once all your photos are in, we will make your 3D tour.</p>}
     {entries.length === 0
      // No spots yet: this side is the floor's own photo gallery, open straight away.
-     ? floorPhotos || (area.photos?.length ?? 0) > 0
+     ? floorPhotos || (area.photos?.length ?? 0) > 0 || (area.videos?.length ?? 0) > 0
       ? <FloorGallery tour={tour} area={area} version={version} busy={busy} uploading={floorPhotos?.uploading ?? null}
         editable={!!floorPhotos && open && !tourMade} title="Photos" hint={state === 'no-plan' || state === 'plan-added' || state === 'marking' ? undefined : title}
-        onAdd={files => floorPhotos?.onAdd(files)} onDelete={photoId => floorPhotos?.onDelete(photoId)} onDeleteAll={floorPhotos?.onDeleteAll} />
+        onAdd={files => floorPhotos?.onAdd(files)} onDelete={photoId => floorPhotos?.onDelete(photoId)} onDeleteAll={floorPhotos?.onDeleteAll}
+        onVideoUploaded={floorPhotos?.onVideoUploaded} onDeleteVideo={floorPhotos?.onDeleteVideo} />
       : readOnly
       ? <p className="area-quiet">No photos were needed for this floor.</p>
       : <div className="area-status">
@@ -299,8 +302,9 @@ export default function AreaSection({ tour, area, entries, version, busy, readOn
       })}
       </ol>
       {/* Photos added before the spots were marked stay with the floor. */}
-      {(area.photos?.length ?? 0) > 0 && <FloorGallery tour={tour} area={area} version={version} busy={busy} uploading={floorPhotos?.uploading ?? null}
-       editable={!!floorPhotos && open && !tourMade} title="Other photos" onAdd={files => floorPhotos?.onAdd(files)} onDelete={photoId => floorPhotos?.onDelete(photoId)} onDeleteAll={floorPhotos?.onDeleteAll} />}
+      {((area.photos?.length ?? 0) > 0 || (area.videos?.length ?? 0) > 0) && <FloorGallery tour={tour} area={area} version={version} busy={busy} uploading={floorPhotos?.uploading ?? null}
+       editable={!!floorPhotos && open && !tourMade} title="Other photos" onAdd={files => floorPhotos?.onAdd(files)} onDelete={photoId => floorPhotos?.onDelete(photoId)} onDeleteAll={floorPhotos?.onDeleteAll}
+        onVideoUploaded={floorPhotos?.onVideoUploaded} onDeleteVideo={floorPhotos?.onDeleteVideo} />}
       {send && <div className="area-send">{send}</div>}
      </>}
    </div>}

@@ -32,6 +32,11 @@ interface FloorPhotoRepository extends JpaRepository<FloorPhoto, Long> {
     List<FloorPhoto> findByContentHashIsNull();
 }
 
+interface FloorVideoRepository extends JpaRepository<FloorVideo, Long> {
+    List<FloorVideo> findByArea_IdOrderByIdAsc(Long areaId);
+    List<FloorVideo> findByUploadIdIsNotNullAndCreatedAtBefore(java.time.Instant before);
+}
+
 interface GalleryLinkRepository extends JpaRepository<GalleryLink, Long> {
     java.util.Optional<GalleryLink> findByTourRequest_Id(Long tourRequestId);
     java.util.Optional<GalleryLink> findByToken(String token);

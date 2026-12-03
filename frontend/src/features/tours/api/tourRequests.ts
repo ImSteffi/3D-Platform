@@ -51,7 +51,12 @@ export type TourArea = {
  /** An earlier or a newer plan to switch to (undo / redo). */
  canUndoPlan?: boolean
  canRedoPlan?: boolean
+ /** Videos added to the floor, oldest first, stored exactly as uploaded. Older backends omit this. */
+ videos?: FloorVideo[]
 }
+
+/** A floor's video. viaLink: it came in through a gallery link, so the link may delete it. */
+export type FloorVideo = { id: number; name: string; type: string; size: number; viaLink: boolean }
 
 export type TourDetail = {
  id: number
@@ -378,7 +383,8 @@ export const adminCreateSpaceForUser = (userId: number, name: string) =>
  send<TourDetail>('POST', `${adminUsersRoot}/${userId}/tour-requests`, { name })
 
 /* Admin: the gallery link. Opening it signs the space's owner in and opens the space. Valid 7 days. */
-export type GalleryLink = { path: string; url: string | null; expiresAt: string }
+/** expiresAt is null for a link with no end: it works until it is turned off. */
+export type GalleryLink = { path: string; url: string | null; expiresAt: string | null }
 const galleryUrl = (id: number) => `${adminRoot}/${id}/gallery-link`
 export async function getGalleryLink(id: number): Promise<GalleryLink | null> {
  const response = await fetch(galleryUrl(id), { credentials: 'same-origin', cache: 'no-store' })
@@ -386,7 +392,10 @@ export async function getGalleryLink(id: number): Promise<GalleryLink | null> {
  const text = await response.text()
  return text ? JSON.parse(text) : null
 }
-export const createGalleryLink = (id: number) => send<GalleryLink>('POST', galleryUrl(id))
+/** A new link (the old one stops working), valid for this many days, or with null until it is turned off. */
+export const createGalleryLink = (id: number, days: number | null) => send<GalleryLink>('POST', galleryUrl(id), { days })
+/** The same link working for a different time from now (null: no end). The customer keeps the link they have. */
+export const setGalleryLinkLifetime = (id: number, days: number | null) => send<GalleryLink>('PATCH', galleryUrl(id), { days })
 export const revokeGalleryLink = (id: number) => send<void>('DELETE', galleryUrl(id))
 
 
@@ -402,6 +411,94 @@ export const floorPhotoDownloadUrl = (id: number, photoId: number) => `${root}/$
 export const floorPhotosZipUrl = (id: number, areaId: number) => `${root}/${id}/areas/${areaId}/photos/download`
 export const deleteFloorPhotos = (id: number, areaId: number) =>
  send<TourDetail>('DELETE', `${root}/${id}/areas/${areaId}/photos`)
+
+/* Videos on a floor. The file goes up untouched, in 16 MB parts, and is stored byte for byte: nothing is re-encoded. */
+export const videoPickerAccept = 'video/*,.mp4,.m4v,.mov,.qt,.mkv,.webm,.avi,.mxf,.mts,.m2ts,.ts,.mpg,.mpeg,.wmv,.3gp,.hevc,.y4m,.nut,.ogv'
+export const floorVideoUrl = (id: number, videoId: number) => `${base(id)}/videos/${videoId}`
+/** Saves the video under the name it was uploaded with. Not on a gallery link. */
+export const floorVideoDownloadUrl = (id: number, videoId: number) => `${root}/${id}/videos/${videoId}/download`
+export const deleteFloorVideo = (id: number, videoId: number) => send<TourDetail>('DELETE', `${base(id)}/videos/${videoId}`)
+
+/** Parts sent side by side: quicker on a good connection, and still light on the server (16 MB each). */
+const VIDEO_PARALLEL = 3
+const VIDEO_PART_TRIES = 4
+
+/** One part, with progress. Resolves once the server has stored it. */
+function sendPart(url: string, csrf: { headerName: string; token: string }, body: Blob, onSent: (bytes: number) => void, signal: AbortSignal): Promise<void> {
+ return new Promise((resolve, reject) => {
+  const request = new XMLHttpRequest()
+  request.open('PUT', url)
+  request.withCredentials = true
+  request.setRequestHeader(csrf.headerName, csrf.token)
+  request.setRequestHeader('Content-Type', 'application/octet-stream')
+  request.upload.onprogress = event => onSent(event.loaded)
+  const stop = () => request.abort()
+  signal.addEventListener('abort', stop, { once: true })
+  request.onload = () => {
+   signal.removeEventListener('abort', stop)
+   if (request.status >= 200 && request.status < 300) { resolve(); return }
+   let message = ''
+   try { message = JSON.parse(request.responseText)?.message ?? '' } catch { /* not JSON */ }
+   const error = new Error(message || `The upload failed (${request.status}).`) as Error & { status?: number }
+   error.status = request.status
+   reject(error)
+  }
+  request.onerror = () => { signal.removeEventListener('abort', stop); reject(new Error('The connection broke while uploading.')) }
+  request.onabort = () => { signal.removeEventListener('abort', stop); reject(new DOMException('Stopped', 'AbortError')) }
+  request.send(body)
+ })
+}
+
+/**
+ * Uploads one video to a floor. onProgress gets the share sent, 0 to 1. A part that fails is sent again (a broken
+ * connection for a moment does not end the upload). Aborting the signal stops it and removes what was sent.
+ */
+export async function uploadFloorVideo(id: number, areaId: number, file: File, onProgress: (share: number) => void, signal: AbortSignal): Promise<TourDetail> {
+ const plan = await send<{ videoId: number; partSize: number; partCount: number }>('POST', `${base(id)}/areas/${areaId}/videos`,
+  { name: file.name, type: file.type, size: file.size })
+ const csrfResponse = await fetch('/api/auth/csrf', { credentials: 'same-origin' })
+ await check(csrfResponse)
+ const csrf: { headerName: string; token: string } = await csrfResponse.json()
+ // One failed part stops the others too.
+ const stop = new AbortController()
+ const outer = signal
+ if (outer.aborted) stop.abort()
+ else outer.addEventListener('abort', () => stop.abort(), { once: true })
+ signal = stop.signal
+ const sent = new Array<number>(plan.partCount).fill(0)
+ const report = () => onProgress(Math.min(1, sent.reduce((sum, bytes) => sum + bytes, 0) / file.size))
+ let next = 0
+ async function worker() {
+  while (next < plan.partCount) {
+   const index = next++
+   const start = index * plan.partSize
+   const body = file.slice(start, Math.min(file.size, start + plan.partSize))
+   for (let attempt = 1; ; attempt++) {
+    try {
+     await sendPart(`${base(id)}/videos/${plan.videoId}/parts/${index + 1}`, csrf, body, bytes => { sent[index] = bytes; report() }, signal)
+     sent[index] = body.size
+     report()
+     break
+    } catch (reason) {
+     const status = (reason as { status?: number }).status ?? 0
+     // A refusal (wrong size, no access, too large) will not get better by trying again.
+     if (signal.aborted || (status >= 400 && status < 500) || attempt >= VIDEO_PART_TRIES) throw reason
+     sent[index] = 0
+     await new Promise(resume => window.setTimeout(resume, 1500 * attempt))
+    }
+   }
+  }
+ }
+ try {
+  await Promise.all(Array.from({ length: Math.min(VIDEO_PARALLEL, plan.partCount) }, worker))
+  return await send<TourDetail>('POST', `${base(id)}/videos/${plan.videoId}/complete`)
+ } catch (reason) {
+  stop.abort()
+  // Drop the half-sent video, so it does not sit in storage.
+  void send<TourDetail>('DELETE', `${base(id)}/videos/${plan.videoId}`).catch(() => undefined)
+  throw reason
+ }
+}
 
 /** The team's overview of the whole platform (Analytics page). */
 export type AdminCount = { label: string; count: number }
