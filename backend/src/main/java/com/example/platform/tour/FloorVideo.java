@@ -4,7 +4,7 @@ import java.time.Instant;
 
 import jakarta.persistence.*;
 
-/** A video added to a floor, stored exactly as uploaded. See V31. */
+/** A video added to a floor, or to the whole space (area null), stored exactly as uploaded. See V31 and V32. */
 @Entity
 @Table(name = "floor_videos", schema = "public")
 public class FloorVideo {
@@ -14,7 +14,12 @@ public class FloorVideo {
     private Long id;
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
-    @JoinColumn(name = "area_id", nullable = false)
+    @JoinColumn(name = "tour_request_id", nullable = false)
+    private TourRequest tourRequest;
+
+    // Null for a video of the whole space, not on any floor.
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "area_id")
     private TourArea area;
 
     @Column(name = "object_key", nullable = false, length = 1000)
@@ -42,7 +47,9 @@ public class FloorVideo {
     protected FloorVideo() {
     }
 
-    FloorVideo(TourArea area, String objectKey, String fileName, String contentType, long sizeBytes, String uploadId, boolean viaLink) {
+    FloorVideo(TourRequest tourRequest, TourArea area, String objectKey, String fileName, String contentType, long sizeBytes,
+            String uploadId, boolean viaLink) {
+        this.tourRequest = tourRequest;
         this.area = area;
         this.objectKey = objectKey;
         this.fileName = fileName;
@@ -55,6 +62,7 @@ public class FloorVideo {
     void complete() { this.uploadId = null; }
 
     public Long getId() { return id; }
+    public TourRequest getTourRequest() { return tourRequest; }
     public TourArea getArea() { return area; }
     public String getObjectKey() { return objectKey; }
     public String getFileName() { return fileName; }

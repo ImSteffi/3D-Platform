@@ -27,14 +27,22 @@ public class GalleryLink {
     @Column(name = "expires_at")
     private Instant expiresAt;
 
+    // Whoever holds the link may upload videos. Set by the team; see V32.
+    @Column(name = "videos", nullable = false)
+    private boolean videos;
+
     protected GalleryLink() {
     }
 
-    GalleryLink(TourRequest tourRequest, String token, Instant expiresAt) {
+    GalleryLink(TourRequest tourRequest, String token, Instant expiresAt, boolean videos) {
         this.tourRequest = tourRequest;
         this.token = token;
         this.expiresAt = expiresAt;
+        this.videos = videos;
     }
+
+    void setVideos(boolean videos) { this.videos = videos; }
+    public boolean isVideos() { return videos; }
 
     void renew(String token, Instant expiresAt) {
         this.token = token;

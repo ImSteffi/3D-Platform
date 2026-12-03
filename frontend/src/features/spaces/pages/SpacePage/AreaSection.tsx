@@ -51,7 +51,7 @@ type Props = {
  /** Photos added to this floor directly (no plan or spot needed). Omit to hide the floor gallery. */
  floorPhotos?: { uploading: FloorUpload | null; onAdd: (files: File[]) => void; onDelete: (photoId: number) => Promise<boolean> | void; onDeleteAll: () => Promise<boolean>
   /** Videos: the space after one finished uploading, and deleting one. */
-  onVideoUploaded: (tour: TourDetail) => void; onDeleteVideo: (videoId: number) => void }
+  onVideoUploaded?: (tour: TourDetail) => void; onDeleteVideo?: (videoId: number) => void }
  /** Team only: this floor's 3D (the 3DGS or its spatial context), shown next to the plan. */
  stage?: ReactNode
 }

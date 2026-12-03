@@ -73,6 +73,10 @@ export type TourDetail = {
  projectId?: number | null
  /** Floors that have a plan but no capture points yet: the team still has to mark where to stand. Older backends omit this. */
  areasToPlan?: number
+ /** The space's own videos, not on any floor. */
+ videos?: FloorVideo[]
+ /** Only on a gallery link: whether this link may upload videos (the team turns it on). */
+ linkVideos?: boolean | null
 }
 
 export type DeliverableScan = { scanId: number; scanName: string; projectId: number; projectName: string; organizationName: string }
@@ -383,8 +387,8 @@ export const adminCreateSpaceForUser = (userId: number, name: string) =>
  send<TourDetail>('POST', `${adminUsersRoot}/${userId}/tour-requests`, { name })
 
 /* Admin: the gallery link. Opening it signs the space's owner in and opens the space. Valid 7 days. */
-/** expiresAt is null for a link with no end: it works until it is turned off. */
-export type GalleryLink = { path: string; url: string | null; expiresAt: string | null }
+/** expiresAt is null for a link with no end: it works until it is turned off. videos: whoever holds it may upload videos. */
+export type GalleryLink = { path: string; url: string | null; expiresAt: string | null; videos: boolean }
 const galleryUrl = (id: number) => `${adminRoot}/${id}/gallery-link`
 export async function getGalleryLink(id: number): Promise<GalleryLink | null> {
  const response = await fetch(galleryUrl(id), { credentials: 'same-origin', cache: 'no-store' })
@@ -392,8 +396,14 @@ export async function getGalleryLink(id: number): Promise<GalleryLink | null> {
  const text = await response.text()
  return text ? JSON.parse(text) : null
 }
-/** A new link (the old one stops working), valid for this many days, or with null until it is turned off. */
-export const createGalleryLink = (id: number, days: number | null) => send<GalleryLink>('POST', galleryUrl(id), { days })
+/**
+ * A new link (the old one stops working), valid for this many days, or with null until it is turned off.
+ * videos: whether it may upload videos; left out, a renewed link keeps what it had.
+ */
+export const createGalleryLink = (id: number, days: number | null, videos?: boolean) =>
+ send<GalleryLink>('POST', galleryUrl(id), { days, videos: videos ?? null })
+/** Lets the same link upload videos, or stops that. */
+export const setGalleryLinkVideos = (id: number, videos: boolean) => send<GalleryLink>('PUT', `${galleryUrl(id)}/videos`, { videos })
 /** The same link working for a different time from now (null: no end). The customer keeps the link they have. */
 export const setGalleryLinkLifetime = (id: number, days: number | null) => send<GalleryLink>('PATCH', galleryUrl(id), { days })
 export const revokeGalleryLink = (id: number) => send<void>('DELETE', galleryUrl(id))
@@ -450,11 +460,13 @@ function sendPart(url: string, csrf: { headerName: string; token: string }, body
 }
 
 /**
- * Uploads one video to a floor. onProgress gets the share sent, 0 to 1. A part that fails is sent again (a broken
- * connection for a moment does not end the upload). Aborting the signal stops it and removes what was sent.
+ * Uploads one video to a floor, or with areaId null to the whole space. onProgress gets the share sent, 0 to 1. A part
+ * that fails is sent again (a broken connection for a moment does not end the upload). Aborting the signal stops it and
+ * removes what was sent.
  */
-export async function uploadFloorVideo(id: number, areaId: number, file: File, onProgress: (share: number) => void, signal: AbortSignal): Promise<TourDetail> {
- const plan = await send<{ videoId: number; partSize: number; partCount: number }>('POST', `${base(id)}/areas/${areaId}/videos`,
+export async function uploadFloorVideo(id: number, areaId: number | null, file: File, onProgress: (share: number) => void, signal: AbortSignal): Promise<TourDetail> {
+ const plan = await send<{ videoId: number; partSize: number; partCount: number }>('POST',
+  areaId === null ? `${base(id)}/videos` : `${base(id)}/areas/${areaId}/videos`,
   { name: file.name, type: file.type, size: file.size })
  const csrfResponse = await fetch('/api/auth/csrf', { credentials: 'same-origin' })
  await check(csrfResponse)

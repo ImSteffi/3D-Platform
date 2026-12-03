@@ -27,6 +27,13 @@ public class FloorVideoController {
         return videos.start(id, areaId, request, authentication);
     }
 
+    /** A video of the whole space, not on any floor. */
+    @PostMapping("/videos")
+    public FloorVideoService.Plan startForSpace(@PathVariable Long id, @RequestBody FloorVideoService.Start request,
+            Authentication authentication) {
+        return videos.start(id, null, request, authentication);
+    }
+
     @PutMapping("/videos/{videoId}/parts/{number}")
     public ResponseEntity<Void> part(@PathVariable Long id, @PathVariable Long videoId, @PathVariable int number,
             HttpServletRequest request, Authentication authentication) throws IOException {

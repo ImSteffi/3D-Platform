@@ -159,7 +159,7 @@ export default function FloorGallery({ tour, area, busy, uploading, editable, ti
    {canDownload && <Button variant="quiet" icon="download" href={floorPhotosZipUrl(tour.id, area.id)} download>Download all</Button>}
    {canDeleteAll && <Button variant="quiet" icon="trash" className="floor-gallery-delete-all" disabled={busy || !!uploading} onClick={() => setConfirmDeleteAll(true)}>Delete all</Button>}
   </div>}
-  {withVideos && <FloorVideos tour={tour} area={area} editable={editable} busy={busy} uploads={videos.items} error={videos.error}
+  {withVideos && <FloorVideos tour={tour} videos={area.videos ?? []} editable={editable} busy={busy} uploads={videos.items} error={videos.error}
    onCancel={videos.cancel} onClearError={videos.clearError} onDelete={videoId => onDeleteVideo?.(videoId)} />}
   {confirmDeleteAll && <ConfirmDialog title={`Delete all ${photos.length} photos?`} confirmLabel="Delete all photos" busy={deletingAll}
    onConfirm={() => { void deleteAll() }} onCancel={() => setConfirmDeleteAll(false)}>

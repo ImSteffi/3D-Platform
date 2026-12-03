@@ -29,7 +29,7 @@ import software.amazon.awssdk.services.s3.presigner.S3Presigner;
 import software.amazon.awssdk.services.s3.presigner.model.GetObjectPresignRequest;
 
 /**
- * Videos on a floor. The file is stored exactly as it was picked: it goes to storage in parts and the parts are
+ * Videos on a floor, or of the whole space. The file is stored exactly as it was picked: it goes to storage in parts and the parts are
  * joined as they are, so nothing is re-encoded and a lossless video stays lossless. The parts pass through this
  * server one at a time (16 MB each), so a large file never sits in memory or on the server's disk.
  */
@@ -69,9 +69,11 @@ public class FloorVideoService {
         return (int) ((size + PART_SIZE - 1) / PART_SIZE);
     }
 
+    /** Starts a video on a floor, or, with areaId null, a video of the whole space (not on any floor). */
     @Transactional
     public Plan start(Long id, Long areaId, Start request, Authentication authentication) {
-        var area = tours.areaForUpload(id, areaId, authentication);
+        var area = areaId == null ? null : tours.areaForUpload(id, areaId, authentication);
+        var tour = area == null ? tours.spaceForUpload(id, authentication) : area.getTourRequest();
         if (request == null || request.size() <= 0) throw error(400, "This video is empty.");
         if (request.size() > MAX_VIDEO_BYTES)
             throw error(413, "The video is too large. The limit is " + MAX_VIDEO_BYTES / 1024 / 1024 / 1024 + " GB.");
@@ -81,13 +83,16 @@ public class FloorVideoService {
         if (!type.startsWith("video/") && !EXTENSIONS.contains(extension))
             throw error(400, "Upload a video file (for example MP4, MOV, MKV or MXF).");
         if (!type.matches("video/[a-z0-9.+-]{1,100}")) type = typeOf(extension);
-        long kept = videos.findByArea_IdOrderByIdAsc(areaId).stream().filter(FloorVideo::isComplete).count();
-        if (kept >= MAX_VIDEOS_PER_FLOOR) throw error(409, "A floor can have at most " + MAX_VIDEOS_PER_FLOOR + " videos.");
+        var siblings = area == null ? videos.findByTourRequest_IdAndAreaIsNullOrderByIdAsc(tour.getId())
+                : videos.findByArea_IdOrderByIdAsc(areaId);
+        if (siblings.stream().filter(FloorVideo::isComplete).count() >= MAX_VIDEOS_PER_FLOOR)
+            throw error(409, (area == null ? "A space" : "A floor") + " can have at most " + MAX_VIDEOS_PER_FLOOR + " videos.");
 
-        var key = TourRequestService.folderOf(area) + "videos/" + UUID.randomUUID() + (extension.isEmpty() ? "" : "." + extension);
+        var folder = area == null ? TourRequestService.folderOf(tour) : TourRequestService.folderOf(area);
+        var key = folder + "videos/" + UUID.randomUUID() + (extension.isEmpty() ? "" : "." + extension);
         var contentType = type;
         var upload = r2.createMultipartUpload(b -> b.bucket(bucket).key(key).contentType(contentType));
-        var video = videos.save(new FloorVideo(area, key, name, contentType, request.size(), upload.uploadId(),
+        var video = videos.save(new FloorVideo(tour, area, key, name, contentType, request.size(), upload.uploadId(),
                 TourRequestService.isViaLink(authentication)));
         return new Plan(video.getId(), PART_SIZE, partCount(request.size()));
     }
@@ -181,7 +186,7 @@ public class FloorVideoService {
 
     private FloorVideo video(TourRequest tour, Long videoId) {
         var video = videos.findById(videoId).orElseThrow(() -> error(404, "Video not found."));
-        if (!video.getArea().getTourRequest().getId().equals(tour.getId())) throw error(404, "Video not found.");
+        if (!video.getTourRequest().getId().equals(tour.getId())) throw error(404, "Video not found.");
         return video;
     }
 

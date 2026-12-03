@@ -36,16 +36,17 @@ public class GalleryLinkController {
         this.publicOrigin = publicOrigin.replaceAll("/+$", "");
     }
 
-    /** expiresAt is null for a link that works until it is turned off. */
-    public record LinkResponse(String path, String url, String expiresAt) {}
-    /** How long a new link works: a number of days, or null for no end. */
-    public record CreateRequest(Integer days) {}
+    /** expiresAt is null for a link that works until it is turned off. videos: whoever holds it may upload videos. */
+    public record LinkResponse(String path, String url, String expiresAt, boolean videos) {}
+    /** How long a new link works: a number of days, or null for no end. videos: may upload videos (null: keep as it was). */
+    public record CreateRequest(Integer days, Boolean videos) {}
+    public record VideosRequest(boolean videos) {}
 
     private LinkResponse response(GalleryLinkService.Link link) {
         if (link == null) return null;
         var path = "/g/" + link.token();
         return new LinkResponse(path, publicOrigin.isEmpty() ? null : publicOrigin + path,
-                link.expiresAt() == null ? null : link.expiresAt().toString());
+                link.expiresAt() == null ? null : link.expiresAt().toString(), link.videos());
     }
 
     // ---- Admin (SecurityConfig limits /api/admin/** to administrators; the service checks again) ----
@@ -61,7 +62,15 @@ public class GalleryLinkController {
         // No body (an older page): the link works for 7 days, as before.
         var lifetime = request == null ? GalleryLinkService.LIFETIME
                 : request.days() == null ? null : java.time.Duration.ofDays(request.days());
-        return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(response(links.create(id, lifetime, authentication)));
+        var videos = request == null ? null : request.videos();
+        return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(response(links.create(id, lifetime, videos, authentication)));
+    }
+
+    /** Lets the same link upload videos, or stops that. */
+    @PutMapping("/api/admin/tour-requests/{id}/gallery-link/videos")
+    public ResponseEntity<LinkResponse> setVideos(@PathVariable Long id, @RequestBody VideosRequest request,
+            Authentication authentication) {
+        return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(response(links.setVideos(id, request.videos(), authentication)));
     }
 
     /** The same link, working for a different time from now: a number of days, or null for no end. */
@@ -81,41 +90,48 @@ public class GalleryLinkController {
     // ---- Public: work on one space through its link ----
 
     /** The link's space, acted on as its owner for this one request only. No session is created. */
-    private record Scope(Long spaceId, Authentication owner) {}
+    private record Scope(Long spaceId, Authentication owner, boolean videos) {}
 
     private Scope scope(String token) {
         var redeemed = links.redeem(token);
         var owner = UsernamePasswordAuthenticationToken.authenticated(redeemed.email(), null, java.util.List.of());
         // Lets the service tell link requests apart: a link may delete only the photos it added.
         owner.setDetails(TourRequestService.GALLERY_LINK);
-        return new Scope(redeemed.tourRequestId(), owner);
+        return new Scope(redeemed.tourRequestId(), owner, redeemed.videos());
     }
 
-    /** The owner's email is not shown to whoever holds the link. */
-    private static TourRequestService.Detail visible(TourRequestService.Detail detail) {
+    /** A link uploads videos only while the team allows it. */
+    private Scope videoScope(String token) {
+        var s = scope(token);
+        if (!s.videos()) throw new ResponseStatusException(HttpStatus.FORBIDDEN, "This link cannot upload videos. Ask us to turn it on.");
+        return s;
+    }
+
+    /** The owner's email is not shown to whoever holds the link. It says whether the link may upload videos. */
+    private static TourRequestService.Detail visible(TourRequestService.Detail detail, Scope scope) {
         return new TourRequestService.Detail(detail.id(), detail.name(), detail.notes(), detail.status(), detail.createdAt(),
                 detail.ownerName(), null, detail.areas(), detail.scanId(), detail.scanName(), detail.projectId(),
-                detail.areasToPlan());
+                detail.areasToPlan(), detail.videos(), scope == null ? null : scope.videos());
     }
 
     @GetMapping("/api/gallery/{token}")
     public ResponseEntity<TourRequestService.Detail> get(@PathVariable String token) {
         var s = scope(token);
-        return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(visible(tours.get(s.spaceId(), s.owner())));
+        return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(visible(tours.get(s.spaceId(), s.owner()), s));
     }
 
     @PostMapping("/api/gallery/{token}/areas")
     public TourRequestService.Detail addArea(@PathVariable String token,
             @Valid @RequestBody TourRequestController.AreaRequest request) {
         var s = scope(token);
-        return visible(tours.addArea(s.spaceId(), request.name(), request.kind(), s.owner()));
+        return visible(tours.addArea(s.spaceId(), request.name(), request.kind(), s.owner()), s);
     }
 
     @PatchMapping("/api/gallery/{token}/areas/{areaId}")
     public TourRequestService.Detail renameArea(@PathVariable String token, @PathVariable Long areaId,
             @Valid @RequestBody TourRequestController.RenameRequest request) {
         var s = scope(token);
-        return visible(tours.renameArea(s.spaceId(), areaId, request.name(), s.owner()));
+        return visible(tours.renameArea(s.spaceId(), areaId, request.name(), s.owner()), s);
     }
 
     @PutMapping("/api/gallery/{token}/areas/{areaId}/plan")
@@ -123,19 +139,19 @@ public class GalleryLinkController {
             HttpServletRequest request) throws IOException {
         var s = scope(token);
         return visible(tours.savePlan(s.spaceId(), areaId,
-                TourRequestController.body(request, TourRequestService.MAX_PLAN_BYTES), s.owner()));
+                TourRequestController.body(request, TourRequestService.MAX_PLAN_BYTES), s.owner()), s);
     }
 
     @PostMapping("/api/gallery/{token}/areas/{areaId}/plan/{direction:back|forward}")
     public TourRequestService.Detail stepPlan(@PathVariable String token, @PathVariable Long areaId, @PathVariable String direction) {
         var s = scope(token);
-        return visible(tours.stepPlan(s.spaceId(), areaId, "forward".equals(direction), s.owner()));
+        return visible(tours.stepPlan(s.spaceId(), areaId, "forward".equals(direction), s.owner()), s);
     }
 
     @DeleteMapping("/api/gallery/{token}/areas/{areaId}/plan")
     public TourRequestService.Detail removePlan(@PathVariable String token, @PathVariable Long areaId) {
         var s = scope(token);
-        return visible(tours.removePlan(s.spaceId(), areaId, s.owner()));
+        return visible(tours.removePlan(s.spaceId(), areaId, s.owner()), s);
     }
 
     @GetMapping("/api/gallery/{token}/areas/{areaId}/plan")
@@ -147,7 +163,7 @@ public class GalleryLinkController {
     @PostMapping("/api/gallery/{token}/submit")
     public TourRequestService.Detail submit(@PathVariable String token) {
         var s = scope(token);
-        return visible(tours.submit(s.spaceId(), s.owner()));
+        return visible(tours.submit(s.spaceId(), s.owner()), s);
     }
 
     @PutMapping("/api/gallery/{token}/points/{pointId}/photo")
@@ -155,7 +171,7 @@ public class GalleryLinkController {
             HttpServletRequest request) throws IOException {
         var s = scope(token);
         return visible(tours.savePhoto(s.spaceId(), pointId,
-                TourRequestController.body(request, TourRequestService.MAX_PHOTO_BYTES), s.owner()));
+                TourRequestController.body(request, TourRequestService.MAX_PHOTO_BYTES), s.owner()), s);
     }
 
     @GetMapping("/api/gallery/{token}/points/{pointId}/photo")
@@ -167,7 +183,7 @@ public class GalleryLinkController {
     @DeleteMapping("/api/gallery/{token}/points/{pointId}/photo")
     public TourRequestService.Detail deletePhoto(@PathVariable String token, @PathVariable Long pointId) {
         var s = scope(token);
-        return visible(tours.deletePhoto(s.spaceId(), pointId, s.owner()));
+        return visible(tours.deletePhoto(s.spaceId(), pointId, s.owner()), s);
     }
 
     @PostMapping("/api/gallery/{token}/areas/{areaId}/photos")
@@ -175,7 +191,7 @@ public class GalleryLinkController {
             HttpServletRequest request) throws IOException {
         var s = scope(token);
         return visible(tours.addFloorPhoto(s.spaceId(), areaId,
-                TourRequestController.body(request, TourRequestService.MAX_PHOTO_BYTES), s.owner()));
+                TourRequestController.body(request, TourRequestService.MAX_PHOTO_BYTES), s.owner()), s);
     }
 
     @GetMapping("/api/gallery/{token}/floor-photos/{photoId}")
@@ -187,7 +203,7 @@ public class GalleryLinkController {
     @DeleteMapping("/api/gallery/{token}/floor-photos/{photoId}")
     public TourRequestService.Detail deleteFloorPhoto(@PathVariable String token, @PathVariable Long photoId) {
         var s = scope(token);
-        return visible(tours.deleteFloorPhoto(s.spaceId(), photoId, s.owner()));
+        return visible(tours.deleteFloorPhoto(s.spaceId(), photoId, s.owner()), s);
     }
 
     // ---- Videos, kept exactly as uploaded (FloorVideoService) ----
@@ -195,28 +211,35 @@ public class GalleryLinkController {
     @PostMapping("/api/gallery/{token}/areas/{areaId}/videos")
     public FloorVideoService.Plan startVideo(@PathVariable String token, @PathVariable Long areaId,
             @RequestBody FloorVideoService.Start request) {
-        var s = scope(token);
+        var s = videoScope(token);
         return videos.start(s.spaceId(), areaId, request, s.owner());
+    }
+
+    /** A video of the whole space, not on any floor: for a customer who has a video and nothing else. */
+    @PostMapping("/api/gallery/{token}/videos")
+    public FloorVideoService.Plan startSpaceVideo(@PathVariable String token, @RequestBody FloorVideoService.Start request) {
+        var s = videoScope(token);
+        return videos.start(s.spaceId(), null, request, s.owner());
     }
 
     @PutMapping("/api/gallery/{token}/videos/{videoId}/parts/{number}")
     public ResponseEntity<Void> videoPart(@PathVariable String token, @PathVariable Long videoId, @PathVariable int number,
             HttpServletRequest request) throws IOException {
-        var s = scope(token);
+        var s = videoScope(token);
         videos.part(s.spaceId(), videoId, number, request.getInputStream(), request.getContentLengthLong(), s.owner());
         return ResponseEntity.noContent().build();
     }
 
     @PostMapping("/api/gallery/{token}/videos/{videoId}/complete")
     public TourRequestService.Detail completeVideo(@PathVariable String token, @PathVariable Long videoId) {
-        var s = scope(token);
-        return visible(videos.complete(s.spaceId(), videoId, s.owner()));
+        var s = videoScope(token);
+        return visible(videos.complete(s.spaceId(), videoId, s.owner()), s);
     }
 
     @DeleteMapping("/api/gallery/{token}/videos/{videoId}")
     public TourRequestService.Detail deleteVideo(@PathVariable String token, @PathVariable Long videoId) {
         var s = scope(token);
-        return visible(videos.delete(s.spaceId(), videoId, s.owner()));
+        return visible(videos.delete(s.spaceId(), videoId, s.owner()), s);
     }
 
     @GetMapping("/api/gallery/{token}/videos/{videoId}")
@@ -228,7 +251,7 @@ public class GalleryLinkController {
     @PostMapping("/api/gallery/{token}/photos/submit")
     public TourRequestService.Detail submitPhotos(@PathVariable String token) {
         var s = scope(token);
-        return visible(tours.submitPhotos(s.spaceId(), s.owner()));
+        return visible(tours.submitPhotos(s.spaceId(), s.owner()), s);
     }
 
     private static ResponseEntity<Void> redirect(String url) {

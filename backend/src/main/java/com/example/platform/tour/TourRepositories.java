@@ -34,6 +34,10 @@ interface FloorPhotoRepository extends JpaRepository<FloorPhoto, Long> {
 
 interface FloorVideoRepository extends JpaRepository<FloorVideo, Long> {
     List<FloorVideo> findByArea_IdOrderByIdAsc(Long areaId);
+    /** The space's own videos, not on any floor. */
+    List<FloorVideo> findByTourRequest_IdAndAreaIsNullOrderByIdAsc(Long tourRequestId);
+    /** Every video of the space, on floors or not. */
+    List<FloorVideo> findByTourRequest_Id(Long tourRequestId);
     List<FloorVideo> findByUploadIdIsNotNullAndCreatedAtBefore(java.time.Instant before);
 }
 

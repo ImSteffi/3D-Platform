@@ -1,12 +1,12 @@
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react'
 import { createPortal } from 'react-dom'
 import { Button, Icon, InlineError, Spinner } from '../../../../shared/ui'
-import { floorVideoDownloadUrl, floorVideoUrl, onGalleryLink, type FloorVideo, type TourArea, type TourDetail } from '../../../tours/api/tourRequests'
+import { floorVideoDownloadUrl, floorVideoUrl, onGalleryLink, type FloorVideo, type TourDetail } from '../../../tours/api/tourRequests'
 import { fileSize, type VideoUpload } from './useVideoUploads'
 
 type Props = {
  tour: TourDetail
- area: TourArea
+ videos: FloorVideo[]
  editable: boolean
  busy: boolean
  uploads: VideoUpload[]
@@ -16,9 +16,8 @@ type Props = {
  onDelete: (videoId: number) => void
 }
 
-/** A floor's videos, under its photos: each opens in a player; the original file can be saved. */
-export default function FloorVideos({ tour, area, editable, busy, uploads, error, onCancel, onClearError, onDelete }: Props) {
- const videos = area.videos ?? []
+/** A floor's videos under its photos, or the space's own: each opens in a player; the original file can be saved. */
+export default function FloorVideos({ tour, videos, editable, busy, uploads, error, onCancel, onClearError, onDelete }: Props) {
  const [playing, setPlaying] = useState<FloorVideo | null>(null)
  const canDownload = !onGalleryLink()
  const canDelete = (video: FloorVideo) => editable && (!onGalleryLink() || video.viaLink)

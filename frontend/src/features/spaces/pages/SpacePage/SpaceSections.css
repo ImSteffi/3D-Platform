@@ -367,3 +367,5 @@ button.floor-video-open:active { transform: scale(.99); }
 .floor-video-player { max-width: 100%; max-height: 100%; border-radius: var(--r-sm); background: #000; }
 .floor-video-unplayable { max-width: 420px; color: #fff; font-size: 15px; text-align: center; }
 @media (prefers-reduced-motion: reduce) { .floor-video-progress { transition: none; } }
+/* The space's own videos (not on a floor), above the floors: Import video on a gallery link. */
+.space-videos .floor-videos { margin-top: 0; padding-top: 0; border-top: 0; }

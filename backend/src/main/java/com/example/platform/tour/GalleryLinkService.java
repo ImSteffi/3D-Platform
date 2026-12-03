@@ -34,26 +34,31 @@ public class GalleryLinkService {
         this.users = users;
     }
 
-    /** expiresAt is null for a link with no end: it works until it is turned off or replaced. */
-    public record Link(String token, Instant expiresAt) {}
-    /** Who the link signs in, and which space it opens. */
-    public record Redeemed(String email, Long tourRequestId) {}
+    /** expiresAt is null for a link with no end: it works until it is turned off or replaced. videos: it may upload videos. */
+    public record Link(String token, Instant expiresAt, boolean videos) {}
+    /** Who the link signs in, which space it opens, and whether it may upload videos there. */
+    public record Redeemed(String email, Long tourRequestId, boolean videos) {}
+
+    private static Link of(GalleryLink link) {
+        return new Link(link.getToken(), link.getExpiresAt(), link.isVideos());
+    }
 
     @Transactional(readOnly = true)
     public Link current(Long tourRequestId, Authentication authentication) {
         admin(authentication);
         return links.findByTourRequest_Id(tourRequestId)
                 .filter(link -> !link.isExpired())
-                .map(link -> new Link(link.getToken(), link.getExpiresAt()))
+                .map(GalleryLinkService::of)
                 .orElse(null);
     }
 
     /**
      * Creates the space's link, or replaces it with a fresh one (the old one stops working). It works for the given
-     * time, or, with lifetime null, until an administrator turns it off or replaces it.
+     * time, or, with lifetime null, until an administrator turns it off or replaces it. videos: whether it may upload
+     * videos; null keeps what a replaced link had (off for a first link).
      */
     @Transactional
-    public Link create(Long tourRequestId, Duration lifetime, Authentication authentication) {
+    public Link create(Long tourRequestId, Duration lifetime, Boolean videos, Authentication authentication) {
         admin(authentication);
         checkLifetime(lifetime);
         var tour = tours.findById(tourRequestId)
@@ -63,9 +68,26 @@ public class GalleryLinkService {
         var token = newToken();
         var expiresAt = lifetime == null ? null : Instant.now().plus(lifetime);
         var link = links.findByTourRequest_Id(tourRequestId).orElse(null);
-        if (link == null) link = links.save(new GalleryLink(tour, token, expiresAt));
-        else link.renew(token, expiresAt);
-        return new Link(link.getToken(), link.getExpiresAt());
+        if (link == null) link = links.save(new GalleryLink(tour, token, expiresAt, Boolean.TRUE.equals(videos)));
+        else {
+            link.renew(token, expiresAt);
+            if (videos != null) link.setVideos(videos);
+        }
+        return of(link);
+    }
+
+    /** Lets whoever holds the space's working link upload videos, or stops that. The link stays the same. */
+    @Transactional
+    public Link setVideos(Long tourRequestId, boolean videos, Authentication authentication) {
+        admin(authentication);
+        var link = working(tourRequestId);
+        link.setVideos(videos);
+        return of(link);
+    }
+
+    private GalleryLink working(Long tourRequestId) {
+        return links.findByTourRequest_Id(tourRequestId).filter(found -> !found.isExpired())
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "This space has no working link. Create one first."));
     }
 
     /**
@@ -76,10 +98,9 @@ public class GalleryLinkService {
     public Link setLifetime(Long tourRequestId, Duration lifetime, Authentication authentication) {
         admin(authentication);
         checkLifetime(lifetime);
-        var link = links.findByTourRequest_Id(tourRequestId).filter(found -> !found.isExpired())
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "This space has no working link. Create one first."));
+        var link = working(tourRequestId);
         link.setExpiresAt(lifetime == null ? null : Instant.now().plus(lifetime));
-        return new Link(link.getToken(), link.getExpiresAt());
+        return of(link);
     }
 
     private static void checkLifetime(Duration lifetime) {
@@ -101,7 +122,7 @@ public class GalleryLinkService {
         if (link.isExpired()) throw gone();
         var owner = link.getTourRequest().getUser();
         if (owner.isPlatformAdmin()) throw gone();
-        return new Redeemed(owner.getEmail(), link.getTourRequest().getId());
+        return new Redeemed(owner.getEmail(), link.getTourRequest().getId(), link.isVideos());
     }
 
     private static ResponseStatusException gone() {

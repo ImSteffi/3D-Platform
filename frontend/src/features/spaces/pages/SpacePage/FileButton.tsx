@@ -17,7 +17,7 @@ type Props = {
  title?: string
 }
 
-/** A Button that opens the device's image picker. */
+/** A Button that opens the device's file picker (images unless accept says otherwise). */
 export default function FileButton({ children, onFiles, multiple, disabled, variant = 'secondary', size, icon, block, accept = imagePickerAccept, title }: Props) {
  const input = useRef<HTMLInputElement>(null)
  return <>

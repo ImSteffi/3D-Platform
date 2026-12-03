@@ -7,10 +7,13 @@ import PlanSketcher from '../../../tours/components/PlanSketcher/PlanSketcher'
 import { forgetSketch, sketchKey } from '../../../tours/components/PlanSketcher/sketchStorage'
 import {
  addFloorPhoto, deleteFloorPhoto, deleteFloorPhotos, adminAddArea, adminRemoveArea, adminRemovePlan, adminStepPlan, adminUpdateArea, renameArea as customerRenameArea, adminUploadPlan, stepPlan as customerStepPlan, addArea as customerAddArea, deletePhoto, deleteTourRequest, kindLabels, photoUrl, removeArea as customerRemoveArea, removePlan as customerRemovePlan, uploadPhoto, uploadPlan as customerUploadPlan,
- type AreaKind, type TourArea, deleteFloorVideo } from '../../../tours/api/tourRequests'
+ type AreaKind, type TourArea, deleteFloorVideo, videoPickerAccept } from '../../../tours/api/tourRequests'
 import { prepareImages } from '../../../tours/api/prepareImage'
 import type { FloorUpload } from './FloorGallery'
 import AreaSection from './AreaSection'
+import FileButton from './FileButton'
+import FloorVideos from './FloorVideos'
+import { useVideoUploads } from './useVideoUploads'
 import TourAnalytics from './TourAnalytics'
 import { useTour3D } from './useTour3D'
 import { entriesOf, FIRST_FLOOR, floorState, message, needsYou, pad, plural, type Entry, type SpaceProps } from './spaceModel'
@@ -75,6 +78,12 @@ export default function SpaceSections({ tour, version, busy, run, fail, apply, s
  const [session, setSession] = useState(0)
  const queue = useRef<Promise<void>>(Promise.resolve())
 
+ // Videos: on a gallery link only while the team allows it (the Video upload switch in Share); signed in, always.
+ const videosAllowed = gallery ? !!tour.linkVideos : true
+ /** Videos of the whole space, not on any floor: Import video on the gallery link. */
+ const spaceVideos = useVideoUploads(tour.id, null, apply)
+ const spaceVideoList = tour.videos ?? []
+ const showSpaceVideos = spaceVideoList.length > 0 || spaceVideos.items.length > 0 || !!spaceVideos.error
  const full = tour.areas.length >= MAX_AREAS
  const states = tour.areas.map(area => ({ area, state: floorState(status, area) }))
  // Only one primary button on the page: the first floor that needs the customer has it.
@@ -241,6 +250,8 @@ export default function SpaceSections({ tour, version, busy, run, fail, apply, s
     <span className={`sections-add${plans ? '' : ' is-away'}`} inert={!plans}>
      <Button variant="secondary" icon="plus" disabled={full} onClick={() => setAdding(true)}>Add floor</Button>
     </span>
+    {gallery && videosAllowed && <FileButton multiple icon="play" accept={videoPickerAccept} disabled={busy}
+     title="The original file is kept as it is, in full quality." onFiles={spaceVideos.add}>Import video</FileButton>}
     {full && plans && <p className="row-reason">A space can have up to {MAX_AREAS} plans.</p>}
    </div>}
    {draft && <div className="sections-next">
@@ -249,6 +260,10 @@ export default function SpaceSections({ tour, version, busy, run, fail, apply, s
   </div>}
 
   {view === 'analytics' && <TourAnalytics tour={tour} />}
+  {plans && showSpaceVideos && <Panel className="space-videos">
+   <FloorVideos tour={tour} videos={spaceVideoList} editable={!sectionsOnly} busy={busy} uploads={spaceVideos.items} error={spaceVideos.error}
+    onCancel={spaceVideos.cancel} onClearError={spaceVideos.clearError} onDelete={videoId => { void run(() => deleteFloorVideo(tour.id, videoId)) }} />
+  </Panel>}
   {/* One section per floor */}
   {states.map(({ area }) => <AreaSection key={area.id} tour={tour} area={area} entries={entries.filter(entry => entry.area.id === area.id)} version={version}
    busy={busy} readOnly={sectionsOnly} primary={area.id === primaryArea} selected={selected} waiting={claimed} srcOf={srcOf}
@@ -256,9 +271,10 @@ export default function SpaceSections({ tour, version, busy, run, fail, apply, s
    onFiles={(files, entry) => addFiles(area, files, entry)} onDelete={entry => { setDeleteError(''); setPhotoToDelete(entry) }}
    onCamera={entry => setCamera(entry?.point.id ?? null)}
    onPlan={plan} onSketch={area => guarded(area, 'draw', () => setSketching(area))} onRemove={removePlan} onRename={(area, name) => run(() => rename(area.id, name))} onStepPlan={(area, forward) => guarded(area, 'replace', () => { void run(() => stepPlan(tour.id, area.id, forward), true) })} onRemovePlan={area => guarded(area, 'unplan', () => { void run(() => dropPlan(tour.id, area.id), true).then(done => { if (done) forgetSketch(sketchKey(area.id)) }) })} removable={!gallery && (draft || tour.areas.length > 1)}
-   floorPhotos={{ uploading: floorUploads[area.id] ?? null, onAdd: files => { void addFloorPhotos(area, files) }, onDelete: photoId => run(() => deleteFloorPhoto(tour.id, photoId)), onDeleteAll: () => run(() => deleteFloorPhotos(tour.id, area.id)), onVideoUploaded: apply, onDeleteVideo: videoId => { void run(() => deleteFloorVideo(tour.id, videoId)) } }} admin={admin ? { markTo: `/review/${tour.id}` } : undefined} stage={three.stage(area)} />)}
+   floorPhotos={{ uploading: floorUploads[area.id] ?? null, onAdd: files => { void addFloorPhotos(area, files) }, onDelete: photoId => run(() => deleteFloorPhoto(tour.id, photoId)), onDeleteAll: () => run(() => deleteFloorPhotos(tour.id, area.id)), ...(videosAllowed ? { onVideoUploaded: apply, onDeleteVideo: (videoId: number) => { void run(() => deleteFloorVideo(tour.id, videoId)) } } : {}) }} admin={admin ? { markTo: `/review/${tour.id}` } : undefined} stage={three.stage(area)} />)}
   {plans && tour.areas.length === 0 && <Panel><p className="sections-none">{sectionsOnly ? 'This space has no floor plans.'
-   : 'No floors yet. Click Add floor for each floor or building, then upload a photo of its floor plan or draw it by hand.'}</p></Panel>}
+   : 'No floors yet. Click Add floor for each floor or building, then upload a photo of its floor plan or draw it by hand.'
+    + (gallery && videosAllowed ? ' Only have a video? Click Import video.' : '')}</p></Panel>}
 
   {pendingChange && <ConfirmDialog title={pendingChange.what === 'remove' ? 'Remove this floor?' : 'Change this floor plan?'}
    confirmLabel={pendingChange.what === 'remove' ? 'Remove floor' : 'Change plan'} busyLabel="Working…"

@@ -11,10 +11,10 @@ export function fileSize(bytes: number): string {
 }
 
 /**
- * Sends picked videos to a floor, one after another. The file goes up as it is (no compression in the browser or on
+ * Sends picked videos to a floor (or with areaId null to the whole space), one after another. The file goes up as it is (no compression in the browser or on
  * the server), so the stored video is the original, bit for bit.
  */
-export function useVideoUploads(tourId: number, areaId: number, onUploaded: (tour: TourDetail) => void) {
+export function useVideoUploads(tourId: number, areaId: number | null, onUploaded: (tour: TourDetail) => void) {
  const [items, setItems] = useState<VideoUpload[]>([])
  const [error, setError] = useState('')
  const queue = useRef<VideoUpload[]>([])

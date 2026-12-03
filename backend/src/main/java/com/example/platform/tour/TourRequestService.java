@@ -144,7 +144,8 @@ public class TourRequestService {
         var tour = owned(id, user(authentication), DRAFT);
         var entries = areas.findByTourRequest_IdOrderByIdAsc(id);
         var keys = new java.util.ArrayList<String>(entries.stream().map(TourArea::getPlanObjectKey).toList());
-        var videos = entries.stream().flatMap(area -> videosOf(area.getId()).stream()).toList();
+        // Every video of the space: on its floors and the space's own.
+        var videos = floorVideos == null ? List.<FloorVideo>of() : floorVideos.findByTourRequest_Id(id);
         videos.forEach(video -> { abortUpload(video); keys.add(video.getObjectKey()); });
         if (!videos.isEmpty()) { floorVideos.deleteAll(videos); floorVideos.flush(); }
         // Remove the loaded areas first: Hibernate refuses to flush managed rows that
@@ -1043,6 +1044,14 @@ public class TourRequestService {
         return area(tour, areaId);
     }
 
+    /** A space that may take a new video of its own (not on a floor): as for adding a floor. */
+    TourRequest spaceForUpload(Long id, Authentication authentication) {
+        var user = user(authentication);
+        var tour = user.isPlatformAdmin() ? found(id) : owned(id, user);
+        requireNotDelivered(tour);
+        return tour;
+    }
+
     /** The space, if this person (or link) may see it. */
     TourRequest readable(Long id, Authentication authentication) {
         return accessible(id, user(authentication));
@@ -1063,6 +1072,11 @@ public class TourRequestService {
     }
 
     static String folderOf(TourArea area) { return folder(area); }
+
+    /** Where the space's own files go (beside its floors' folders). */
+    static String folderOf(TourRequest tour) {
+        return "users/" + tour.getUser().getId() + "/tours/" + tour.getId() + "/";
+    }
 
     static boolean isViaLink(Authentication authentication) { return viaLink(authentication); }
 
@@ -1131,16 +1145,23 @@ public class TourRequestService {
                         planHistory != null && planHistory.previous(area.getId(), area.getPlanObjectKey()) != null,
                         planHistory != null && planHistory.next(area.getId(), area.getPlanObjectKey()) != null,
                         tours3d.get(area.getId()),
-                        videosOf(area.getId()).stream().filter(FloorVideo::isComplete)
-                                .map(video -> new VideoResponse(video.getId(), video.getFileName(), video.getContentType(),
-                                        video.getSizeBytes(), video.isViaLink()))
-                                .toList()))
+                        shown(videosOf(area.getId()))))
                 .toList();
         var scan = deliveredScan(tour);
         return new Detail(tour.getId(), tour.getName(), tour.getNotes(), effectiveStatus(tour).name(),
                 tour.getCreatedAt(), tour.getUser().getDisplayName(), tour.getUser().getEmail(), entries,
                 scan == null ? null : scan.getId(), scan == null ? null : scan.getName(),
-                scan == null ? null : scan.getProject().getId(), areasToPlan(all));
+                scan == null ? null : scan.getProject().getId(), areasToPlan(all),
+                shown(floorVideos == null ? List.of() : floorVideos.findByTourRequest_IdAndAreaIsNullOrderByIdAsc(tour.getId())),
+                null);
+    }
+
+    // Only finished videos are shown; one still coming in is not there yet.
+    private static List<VideoResponse> shown(List<FloorVideo> videos) {
+        return videos.stream().filter(FloorVideo::isComplete)
+                .map(video -> new VideoResponse(video.getId(), video.getFileName(), video.getContentType(),
+                        video.getSizeBytes(), video.isViaLink()))
+                .toList();
     }
 
     /** Marks the requests a gallery link makes (GalleryLinkController), as opposed to a signed-in account. */
@@ -1193,5 +1214,9 @@ public class TourRequestService {
             boolean viaLink) {}
     public record Detail(Long id, String name, String notes, String status, Instant createdAt,
             String ownerName, String ownerEmail, List<AreaResponse> areas,
-            Long scanId, String scanName, Long projectId, int areasToPlan) {}
+            Long scanId, String scanName, Long projectId, int areasToPlan,
+            // The space's own videos, not on any floor, oldest first.
+            List<VideoResponse> videos,
+            // Only on a gallery link: whether that link may upload videos. Null elsewhere.
+            Boolean linkVideos) {}
 }
