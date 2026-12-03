@@ -6,6 +6,12 @@ export type OrganizationUser = {
   role: string;
 };
 
+/** A person just added, with the password the server made for them. The only time it can be seen. */
+export type CreatedUser = {
+  user: OrganizationUser;
+  password: string;
+};
+
 function checkResponse(response: Response) {
   if (response.status === 401) {
     window.location.replace("/login");
@@ -25,9 +31,7 @@ function checkResponse(response: Response) {
   }
 
   if (response.status === 400) {
-    throw new Error(
-      "Check the name, email and password. The password must be 72 bytes or shorter.",
-    );
+    throw new Error("Check the name and the email.");
   }
 
   if (!response.ok) {
@@ -52,9 +56,8 @@ export async function createOrganizationUser(
   data: {
     displayName: string;
     email: string;
-    password: string;
   },
-): Promise<OrganizationUser> {
+): Promise<CreatedUser> {
   const csrfResponse = await fetch("/api/auth/csrf", {
     credentials: "same-origin",
   });

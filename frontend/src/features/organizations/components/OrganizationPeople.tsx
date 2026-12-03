@@ -1,8 +1,9 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { Link } from 'react-router'
 import { Button, EmptyState, Field, Icon, InlineError, Panel } from '../../../shared/ui'
-import { createOrganizationUser, getOrganizationUsers, type OrganizationUser } from '../api/organizationUsers'
+import { createOrganizationUser, getOrganizationUsers, type CreatedUser, type OrganizationUser } from '../api/organizationUsers'
 import { initials } from '../utils/initials'
+import CredentialsDialog from './CredentialsDialog'
 
 /** One customer's people and the form that adds one. Used on the Users page. */
 export default function OrganizationPeople({ organizationId, title }: { organizationId: number; title: string }) {
@@ -12,8 +13,9 @@ export default function OrganizationPeople({ organizationId, title }: { organiza
  const [formOpen, setFormOpen] = useState(false)
  const [displayName, setDisplayName] = useState('')
  const [email, setEmail] = useState('')
- const [password, setPassword] = useState('')
  const [formError, setFormError] = useState('')
+ // The person just added and the password the server made for them. Shown once in a popup, never again.
+ const [created, setCreated] = useState<CreatedUser | null>(null)
 
  useEffect(() => {
   let active = true
@@ -24,7 +26,7 @@ export default function OrganizationPeople({ organizationId, title }: { organiza
  }, [organizationId])
 
  function closeForm() {
-  setFormOpen(false); setDisplayName(''); setEmail(''); setPassword(''); setFormError('')
+  setFormOpen(false); setDisplayName(''); setEmail(''); setFormError('')
  }
 
  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
@@ -32,16 +34,15 @@ export default function OrganizationPeople({ organizationId, title }: { organiza
   if (saving) return
   const trimmedName = displayName.trim()
   const normalizedEmail = email.trim().toLowerCase()
-  if (!trimmedName || !normalizedEmail || !password.trim()) { setFormError('Enter a name, an email and a first password.'); return }
+  if (!trimmedName || !normalizedEmail) { setFormError('Enter a name and an email.'); return }
   if (trimmedName.length > 200 || normalizedEmail.length > 254) { setFormError('The name or the email is too long. Shorten it and try again.'); return }
-  if (password.length < 8) { setFormError('The password needs at least 8 characters.'); return }
-  if (new TextEncoder().encode(password).length > 72) { setFormError('The password is too long. Use 72 bytes or fewer.'); return }
   setSaving(true)
   setFormError('')
   try {
-   const user = await createOrganizationUser(organizationId, { displayName: trimmedName, email: normalizedEmail, password })
-   setUsers(current => [...(current ?? []), user])
+   const result = await createOrganizationUser(organizationId, { displayName: trimmedName, email: normalizedEmail })
+   setUsers(current => [...(current ?? []), result.user])
    closeForm()
+   setCreated(result)
   } catch (error) {
    setFormError(error instanceof Error ? error.message : 'Could not reach the server. Check your connection and try again.')
   } finally {
@@ -59,19 +60,20 @@ export default function OrganizationPeople({ organizationId, title }: { organiza
   {formOpen && <Panel variant="well" className="desk-form">
    <form onSubmit={handleSubmit} noValidate>
     <h3>Add a person</h3>
-    <p>This person signs in with this email and password. Pass both on to them yourself.</p>
+    <p>We make a strong password for them. It shows once, right after, for you to copy and pass on.</p>
     <fieldset className="desk-form-fields" disabled={saving}>
      <Field name="displayName" label="Name" value={displayName} onChange={setDisplayName} autoComplete="off" autoFocus maxLength={200} />
      <Field name="email" label="Email" type="email" inputMode="email" value={email} onChange={setEmail} autoComplete="off" />
-     <Field name="password" label="First password" type="password" value={password} onChange={setPassword} autoComplete="new-password" hint="At least 8 characters." />
      <InlineError>{formError}</InlineError>
      <div className="desk-form-actions">
-      <Button type="submit" loading={saving}>{saving ? 'Adding person' : 'Add person'}</Button>
+      <Button type="submit" loading={saving}>{saving ? 'Creating user' : 'Create user'}</Button>
       <Button variant="secondary" onClick={closeForm}>Cancel</Button>
      </div>
     </fieldset>
    </form>
   </Panel>}
+
+  {created && <CredentialsDialog created={created} onClose={() => setCreated(null)} />}
 
   {loadError ? <InlineError>{loadError}</InlineError>
    : !users ? null

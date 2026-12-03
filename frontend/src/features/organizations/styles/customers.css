@@ -51,3 +51,26 @@ a.desk-row:hover > svg { color: var(--ink); transform: translateX(2px); }
  .desk-form-actions .btn { flex: 1; }
 }
 .desk-title-link { color: inherit; } .desk-title-link:hover { text-decoration: underline; }
+
+/* The sign-in a person was just given (CredentialsDialog): a card with one copy button on the right. */
+.desk-sign-in { display: flex; align-items: center; gap: 16px; margin-top: var(--s-4); padding: 14px 12px 14px 18px; border-radius: var(--r-sm); background: var(--fill); color: var(--ink); font-size: 14px; }
+.desk-sign-in dl { display: grid; grid-template-columns: auto 1fr; gap: 8px 20px; flex: 1; min-width: 0; margin: 0; }
+.desk-sign-in dt { color: var(--ink-2); }
+.desk-sign-in dd { margin: 0; overflow-wrap: anywhere; }
+.desk-sign-in-password { font-family: var(--mono); font-size: 15px; letter-spacing: .02em; user-select: all; }
+.desk-sign-in-copy { position: relative; display: grid; place-items: center; flex: none; width: 40px; height: 40px; padding: 0; border: 0; border-radius: var(--r-sm); background: transparent; color: var(--ink-2); cursor: pointer;
+ transition: background-color 200ms var(--ease), color 200ms var(--ease), transform 120ms var(--ease); }
+.desk-sign-in-copy:hover:not(:disabled) { background: var(--fill-hover); color: var(--ink); }
+.desk-sign-in-copy:active:not(:disabled) { transform: scale(.94); }
+.desk-sign-in-copy:disabled { cursor: default; opacity: 1; }
+.desk-sign-in-copy svg { grid-area: 1 / 1; transition: opacity 160ms var(--ease), transform 220ms var(--ease), filter 160ms var(--ease); }
+.desk-sign-in-check-icon { opacity: 0; transform: scale(.5); filter: blur(2px); }
+.desk-sign-in-check-icon path { stroke-dasharray: 22; stroke-dashoffset: 22; }
+.desk-sign-in-copy.is-copied { background: var(--green-soft); color: var(--green-ink); }
+.desk-sign-in-copy.is-copied .desk-sign-in-copy-icon { opacity: 0; transform: scale(.5); filter: blur(2px); }
+.desk-sign-in-copy.is-copied .desk-sign-in-check-icon { opacity: 1; transform: none; filter: none; }
+.desk-sign-in-copy.is-copied .desk-sign-in-check-icon path { stroke-dashoffset: 0; transition: stroke-dashoffset 260ms var(--ease) 80ms; }
+@media (prefers-reduced-motion: reduce) {
+ .desk-sign-in-copy, .desk-sign-in-copy svg, .desk-sign-in-copy.is-copied .desk-sign-in-check-icon path { transition: none; }
+ .desk-sign-in-copy svg { transform: none !important; filter: none !important; }
+}

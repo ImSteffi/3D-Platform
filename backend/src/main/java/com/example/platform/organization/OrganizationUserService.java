@@ -8,7 +8,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
-import java.nio.charset.StandardCharsets;
+import java.security.SecureRandom;
 import java.util.List;
 import java.util.Locale;
 
@@ -45,12 +45,31 @@ public class OrganizationUserService {
                 .toList();
     }
 
+    /**
+     * Letters and digits that cannot be mistaken for each other when read aloud or copied by hand:
+     * no 0/O, 1/l/I. 55 signs, so 16 of them give about 92 bits.
+     */
+    static final String PASSWORD_SIGNS = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789";
+    static final int PASSWORD_GROUPS = 4;
+    static final int PASSWORD_GROUP_LENGTH = 4;
+    private static final SecureRandom RANDOM = new SecureRandom();
+
+    /** A new password such as "Kx7m-Qp3R-zH9w-Tn4e". SecureRandom.nextInt(bound) has no modulo bias. */
+    static String newPassword() {
+        var password = new StringBuilder();
+        for (int group = 0; group < PASSWORD_GROUPS; group++) {
+            if (group > 0) password.append('-');
+            for (int i = 0; i < PASSWORD_GROUP_LENGTH; i++)
+                password.append(PASSWORD_SIGNS.charAt(RANDOM.nextInt(PASSWORD_SIGNS.length())));
+        }
+        return password.toString();
+    }
+
     @Transactional
-    public UserResponse create(
+    public CreatedUser create(
             Long organizationId,
             String displayName,
-            String email,
-            String password) {
+            String email) {
 
         var organization = organizationRepository.findById(organizationId)
                 .orElseThrow(() -> new ResponseStatusException(
@@ -63,16 +82,7 @@ public class OrganizationUserService {
                     HttpStatus.CONFLICT, "Email already exists");
         }
 
-        if (password.length() < 8) {
-            throw new ResponseStatusException(
-                    HttpStatus.BAD_REQUEST, "The password needs at least 8 characters.");
-        }
-
-        if (password.getBytes(StandardCharsets.UTF_8).length > 72) {
-            throw new ResponseStatusException(
-                    HttpStatus.BAD_REQUEST,
-                    "Password exceeds the bcrypt limit of 72 bytes");
-        }
+        var password = newPassword();
 
         var user = new User(
                 displayName.strip(),
@@ -86,7 +96,11 @@ public class OrganizationUserService {
 
         var savedMembership = membershipRepository.saveAndFlush(membership);
 
-        return toResponse(savedMembership, organizationId);
+        return new CreatedUser(toResponse(savedMembership, organizationId), password);
+    }
+
+    /** The new person, and their password in plain text. Only in this one answer: it is stored hashed. */
+    public record CreatedUser(UserResponse user, String password) {
     }
 
     private UserResponse toResponse(

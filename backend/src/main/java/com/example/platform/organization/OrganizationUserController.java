@@ -36,15 +36,15 @@ public class OrganizationUserController {
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
-    public OrganizationUserService.UserResponse create(
+    public OrganizationUserService.CreatedUser create(
             @PathVariable("organizationId") Long organizationId,
             @Valid @RequestBody CreateUserRequest request) {
 
+        // The password is made here, never typed by the admin. It is shown once in the answer.
         return userService.create(
                 organizationId,
                 request.displayName(),
-                request.email(),
-                request.password());
+                request.email());
     }
 
     @ExceptionHandler(DataIntegrityViolationException.class)
@@ -56,7 +56,6 @@ public class OrganizationUserController {
 
     public record CreateUserRequest(
             @NotBlank @Size(max = 200) String displayName,
-            @NotBlank @Email @Size(max = 254) String email,
-            @NotBlank String password) {
+            @NotBlank @Email @Size(max = 254) String email) {
     }
 }
